@@ -1,9 +1,4 @@
-// firebase.js
-
-import { initializeApp } from 'firebase/app';
-import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
-
-// Your web app's Firebase configuration
+// Firebase Configuration
 const firebaseConfig = {
   apiKey: "AIzaSyBpvlcOcbE-R0mSvA6VoF2BJHeWmQH5T2w",
   authDomain: "mercebiblio-4c914.firebaseapp.com",
@@ -14,34 +9,80 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
 
-// Firestore CRUD operations:
-// 1. Create
-export const createDocument = async (collectionName, data) => {
-    const docRef = await addDoc(collection(db, collectionName), data);
-    console.log('Document written with ID: ', docRef.id);
-};
+const db = firebase.firestore();
 
-// 2. Read
-export const readDocuments = async (collectionName) => {
-    const querySnapshot = await getDocs(collection(db, collectionName));
-    querySnapshot.forEach((doc) => {
-        console.log(`${doc.id} => ${doc.data()}`);
-    });
-};
+// CRUD Operations
+async function saveBook(book) {
+    try {
+        if (book.id) {
+            // Update existing book
+            await db.collection('books').doc(book.id).update({
+                title: book.title,
+                author: book.author,
+                year: book.year || null,
+                pages: book.pages || null,
+                genre: book.genre,
+                status: book.status,
+                rating: book.rating || 0,
+                notes: book.notes || '',
+                coverUrl: book.coverUrl || '',
+                updatedAt: new Date()
+            });
+        } else {
+            // Create new book
+            const docRef = await db.collection('books').add({
+                title: book.title,
+                author: book.author,
+                year: book.year || null,
+                pages: book.pages || null,
+                genre: book.genre,
+                status: book.status,
+                rating: book.rating || 0,
+                notes: book.notes || '',
+                coverUrl: book.coverUrl || '',
+                createdAt: new Date(),
+                updatedAt: new Date()
+            });
+            return docRef.id;
+        }
+    } catch (error) {
+        console.error('Error guardando libro:', error);
+        throw error;
+    }
+}
 
-// 3. Update
-export const updateDocument = async (collectionName, docId, data) => {
-    const docRef = doc(db, collectionName, docId);
-    await updateDoc(docRef, data);
-    console.log('Document updated');
-};
+async function deleteBook(bookId) {
+    try {
+        await db.collection('books').doc(bookId).delete();
+    } catch (error) {
+        console.error('Error eliminando libro:', error);
+        throw error;
+    }
+}
 
-// 4. Delete
-export const deleteDocument = async (collectionName, docId) => {
-    const docRef = doc(db, collectionName, docId);
-    await deleteDoc(docRef);
-    console.log('Document deleted');
-};
+function setupBooksListener(callback) {
+    try {
+        return db.collection('books')
+            .orderBy('updatedAt', 'desc')
+            .onSnapshot((querySnapshot) => {
+                const books = [];
+                querySnapshot.forEach((doc) => {
+                    books.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+                callback(books);
+            });
+    } catch (error) {
+        console.error('Error configurando listener:', error);
+    }
+}
+
+function initializeFirebase() {
+    console.log('✅ Firebase está inicializado');
+}
