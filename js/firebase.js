@@ -110,7 +110,6 @@ function setupBooksListener(callback) {
 
         return db.collection('libros')
             .where('ownerUid', '==', currentUser.uid)
-            .orderBy('updatedAt', 'desc')
             .onSnapshot((querySnapshot) => {
                 const libros = [];
                 querySnapshot.forEach((doc) => {
@@ -118,6 +117,15 @@ function setupBooksListener(callback) {
                         id: doc.id,
                         ...doc.data()
                     });
+                });
+                // Ordenar por updatedAt descendente en cliente (evita índice compuesto)
+                libros.sort((a, b) => {
+                    const toMs = (v) => {
+                        if (!v) return 0;
+                        if (typeof v.toDate === 'function') return v.toDate().getTime();
+                        return new Date(v).getTime();
+                    };
+                    return toMs(b.updatedAt) - toMs(a.updatedAt);
                 });
                 callback(libros);
             });

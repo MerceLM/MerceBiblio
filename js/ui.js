@@ -44,6 +44,12 @@ function cacheElements() {
     ui.coverPreviewImg = getById('coverPreviewImg');
     ui.cancelEditBtn = getById('cancelEditBtn');
 
+    ui.bookFormSidebar = getById('bookFormSidebar');
+    ui.sidebarOverlay  = getById('sidebarOverlay');
+    ui.toggleFormBtn   = getById('toggleFormBtn');
+    ui.closeSidebarBtn = getById('closeSidebarBtn');
+    ui.sidebarTitle    = getById('sidebarTitle');
+
     ui.searchInput = getById('searchInput');
     ui.genreFilter = getById('genreFilter');
     ui.collectionFilter = getById('collectionFilter');
@@ -94,6 +100,18 @@ function bindEvents() {
 
     if (ui.coverUrl) {
         ui.coverUrl.addEventListener('input', (event) => updateCoverPreview(event.target.value));
+    }
+
+    if (ui.toggleFormBtn) {
+        ui.toggleFormBtn.addEventListener('click', openSidebar);
+    }
+
+    if (ui.closeSidebarBtn) {
+        ui.closeSidebarBtn.addEventListener('click', closeSidebar);
+    }
+
+    if (ui.sidebarOverlay) {
+        ui.sidebarOverlay.addEventListener('click', closeSidebar);
     }
 
     if (ui.genreFilter) {
@@ -222,7 +240,6 @@ function collectBookFromForm() {
         portada: ui.coverUrl.value.trim()
     };
 }
-
 function syncReadDateAvailability() {
     if (!ui.status || !ui.dateRead) {
         return;
@@ -233,6 +250,24 @@ function syncReadDateAvailability() {
 
     if (!isReadStatus) {
         ui.dateRead.value = '';
+    }
+}
+
+function openSidebar() {
+    if (ui.bookFormSidebar) {
+        ui.bookFormSidebar.classList.add('sidebar-open');
+    }
+    if (ui.sidebarOverlay) {
+        ui.sidebarOverlay.classList.add('active');
+    }
+}
+
+function closeSidebar() {
+    if (ui.bookFormSidebar) {
+        ui.bookFormSidebar.classList.remove('sidebar-open');
+    }
+    if (ui.sidebarOverlay) {
+        ui.sidebarOverlay.classList.remove('active');
     }
 }
 
@@ -283,6 +318,7 @@ async function handleFormSubmit(event) {
 
         await saveBook(book);
         resetForm();
+        closeSidebar();
     } catch (error) {
         console.error('Error guardando libro desde UI:', error);
         alert('No se pudo guardar el libro. Revisa la consola (F12).');
@@ -325,11 +361,13 @@ function enterEditMode(bookId) {
 
     updateRatingLabel();
     syncReadDateAvailability();
+    openSidebar();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function cancelEditMode() {
     resetForm();
+    closeSidebar();
 }
 
 function resetForm() {

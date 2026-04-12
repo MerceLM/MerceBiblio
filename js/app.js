@@ -4,40 +4,27 @@ let unsubscribeBooks;
 let unsubscribeAuth;
 
 function updateAuthUI(user) {
-    const userInfo = document.getElementById('userInfo');
-    const loginBtn = document.getElementById('loginBtn');
-    const logoutBtn = document.getElementById('logoutBtn');
+    const loginScreen = document.getElementById('loginScreen');
+    const appContent  = document.getElementById('appContent');
+    const userInfo    = document.getElementById('userInfo');
 
     if (!user) {
-        if (userInfo) {
-            userInfo.textContent = 'No has iniciado sesión';
-        }
-        if (loginBtn) {
-            loginBtn.style.display = 'inline-flex';
-        }
-        if (logoutBtn) {
-            logoutBtn.style.display = 'none';
-        }
+        if (loginScreen) loginScreen.style.display = 'flex';
+        if (appContent)  appContent.style.display  = 'none';
         return;
     }
 
-    if (userInfo) {
-        userInfo.textContent = `Sesión: ${user.displayName || user.email || 'usuario'}`;
-    }
-    if (loginBtn) {
-        loginBtn.style.display = 'none';
-    }
-    if (logoutBtn) {
-        logoutBtn.style.display = 'inline-flex';
-    }
+    if (loginScreen) loginScreen.style.display = 'none';
+    if (appContent)  appContent.style.display  = 'block';
+    if (userInfo)    userInfo.textContent = user.displayName || user.email || 'usuario';
 }
 
 function bindAuthButtons() {
-    const loginBtn = document.getElementById('loginBtn');
-    const logoutBtn = document.getElementById('logoutBtn');
+    const loginBtnMain = document.getElementById('loginBtnMain');
+    const logoutBtn    = document.getElementById('logoutBtn');
 
-    if (loginBtn) {
-        loginBtn.addEventListener('click', async () => {
+    if (loginBtnMain) {
+        loginBtnMain.addEventListener('click', async () => {
             try {
                 await signInWithGoogle();
             } catch (error) {
