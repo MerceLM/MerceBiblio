@@ -80,7 +80,7 @@ service cloud.firestore {
 
 ### Ver Detalles del Libro
 
-1. Haz clic en la tarjeta del libro para ver todos los detalles en una vista ampliada
+1. Haz clic en la tarjeta del libro para ver todos los detalles en una vista ampliada.
 
 ## 📁 Estructura del Proyecto
 
