@@ -13,6 +13,11 @@
             <div class="header-content">
                 <h1>📚 MerceBiblio</h1>
                 <p class="subtitle">Tu gestor personal de biblioteca</p>
+                <div class="auth-controls">
+                    <span id="userInfo" class="auth-user">No has iniciado sesión</span>
+                    <button type="button" id="loginBtn" class="btn btn-small btn-secondary">Iniciar sesión</button>
+                    <button type="button" id="logoutBtn" class="btn btn-small btn-secondary" style="display: none;">Cerrar sesión</button>
+                </div>
             </div>
         </header>
 
@@ -75,12 +80,27 @@
                         </div>
 
                         <div class="form-group">
+                            <label for="collection">Colección/Serie</label>
+                            <input type="text" id="collection" name="collection" placeholder="Ej: Trilogía del Baztán">
+                        </div>
+
+                        <div class="form-group">
                             <label for="status">Estado de lectura</label>
                             <select id="status" name="status">
                                 <option value="Por leer">Por leer</option>
                                 <option value="Leyendo">Leyendo</option>
                                 <option value="Leído">Leído</option>
                             </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="dateAdded">Fecha de alta</label>
+                            <input type="date" id="dateAdded" name="dateAdded">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="dateRead">Fecha de lectura</label>
+                            <input type="date" id="dateRead" name="dateRead">
                         </div>
 
                         <div class="form-group">
@@ -99,6 +119,9 @@
                         <div class="form-group">
                             <label for="coverUrl">URL de la portada</label>
                             <input type="url" id="coverUrl" name="coverUrl" placeholder="https://example.com/cover.jpg">
+                            <div id="coverPreview" class="cover-preview" style="display: none;">
+                                <img id="coverPreviewImg" alt="Previsualizacion de portada">
+                            </div>
                         </div>
 
                         <button type="submit" class="btn btn-success">➕ Agregar Libro</button>
@@ -119,6 +142,9 @@
                         <select id="genreFilter">
                             <option value="">Todos los géneros</option>
                         </select>
+                        <select id="collectionFilter">
+                            <option value="">Todas las colecciones/series</option>
+                        </select>
                         <select id="statusFilter">
                             <option value="">Todos los estados</option>
                             <option value="Por leer">Por leer</option>
@@ -132,7 +158,8 @@
 
                     <div class="stats">
                         <span id="totalBooks">Total: 0 libros</span>
-                        <span id="readBooks">Leídos: 0</span>
+                        <span id="addedLastYear">Añadidos último año: 0</span>
+                        <span id="readLastYear">Leídos último año: 0</span>
                     </div>
                 </div>
 
@@ -164,8 +191,9 @@
     </div>
 
     <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
     <!-- Application Scripts -->
     <script src="js/firebase.js"></script>

@@ -14,36 +14,68 @@ if (!firebase.apps.length) {
 }
 
 const db = firebase.firestore();
+const auth = firebase.auth();
+const googleProvider = new firebase.auth.GoogleAuthProvider();
+
+function getCurrentUser() {
+    return auth.currentUser;
+}
+
+function onAuthUserChanged(callback) {
+    return auth.onAuthStateChanged(callback);
+}
+
+async function signInWithGoogle() {
+    await auth.signInWithPopup(googleProvider);
+}
+
+async function signOutUser() {
+    await auth.signOut();
+}
 
 // CRUD Operations
 async function saveBook(book) {
     try {
+        const currentUser = getCurrentUser();
+        if (!currentUser) {
+            throw new Error('Debes iniciar sesión para guardar libros.');
+        }
+
+        const today = new Date().toISOString().slice(0, 10);
         if (book.id) {
             // Update existing book
-            await db.collection('books').doc(book.id).update({
-                title: book.title,
-                author: book.author,
-                year: book.year || null,
-                pages: book.pages || null,
-                genre: book.genre,
+            await db.collection('libros').doc(book.id).update({
+                titulo: book.titulo,
+                autor: book.autor,
+                anyo: book.anyo || null,
+                paginas: book.paginas || null,
+                genero: book.genero,
+                coleccion: book.coleccion || '',
                 status: book.status,
-                rating: book.rating || 0,
-                notes: book.notes || '',
-                coverUrl: book.coverUrl || '',
+                puntuacion: book.puntuacion || 0,
+                notas: book.notas || '',
+                portada: book.portada || '',
+                fechaIntroduccion: book.fechaIntroduccion || today,
+                fechaLectura: book.fechaLectura || null,
+                ownerUid: currentUser.uid,
                 updatedAt: new Date()
             });
         } else {
             // Create new book
-            const docRef = await db.collection('books').add({
-                title: book.title,
-                author: book.author,
-                year: book.year || null,
-                pages: book.pages || null,
-                genre: book.genre,
+            const docRef = await db.collection('libros').add({
+                titulo: book.titulo,
+                autor: book.autor,
+                anyo: book.anyo || null,
+                paginas: book.paginas || null,
+                genero: book.genero,
+                coleccion: book.coleccion || '',
                 status: book.status,
-                rating: book.rating || 0,
-                notes: book.notes || '',
-                coverUrl: book.coverUrl || '',
+                puntuacion: book.puntuacion || 0,
+                notas: book.notas || '',
+                portada: book.portada || '',
+                fechaIntroduccion: book.fechaIntroduccion || today,
+                fechaLectura: book.fechaLectura || null,
+                ownerUid: currentUser.uid,
                 createdAt: new Date(),
                 updatedAt: new Date()
             });
@@ -57,7 +89,11 @@ async function saveBook(book) {
 
 async function deleteBook(bookId) {
     try {
-        await db.collection('books').doc(bookId).delete();
+        const currentUser = getCurrentUser();
+        if (!currentUser) {
+            throw new Error('Debes iniciar sesión para eliminar libros.');
+        }
+        await db.collection('libros').doc(bookId).delete();
     } catch (error) {
         console.error('Error eliminando libro:', error);
         throw error;
@@ -66,17 +102,24 @@ async function deleteBook(bookId) {
 
 function setupBooksListener(callback) {
     try {
-        return db.collection('books')
+        const currentUser = getCurrentUser();
+        if (!currentUser) {
+            callback([]);
+            return () => {};
+        }
+
+        return db.collection('libros')
+            .where('ownerUid', '==', currentUser.uid)
             .orderBy('updatedAt', 'desc')
             .onSnapshot((querySnapshot) => {
-                const books = [];
+                const libros = [];
                 querySnapshot.forEach((doc) => {
-                    books.push({
+                    libros.push({
                         id: doc.id,
                         ...doc.data()
                     });
                 });
-                callback(books);
+                callback(libros);
             });
     } catch (error) {
         console.error('Error configurando listener:', error);
