@@ -1,18 +1,18 @@
-# 📚 MerceBiblio - Gestor de Biblioteca Personal
+# 📚 MerceBiblio
 
-Una aplicación web moderna para gestionar tu biblioteca personal, construida con HTML, CSS, JavaScript vanilla y Firebase.
+Biblioteca personal, construida con HTML, CSS, JavaScript vanilla y Firebase.
 
 ## ✨ Características
 
-- ✅ **Agregar/Editar/Eliminar libros** - Gestión completa de tu colección
-- 🔍 **Búsqueda por ISBN** - Integración con OpenLibrary API para autocompletar datos
-- 🏷️ **Filtrado avanzado** - Por género, autor y estado de lectura
-- 🔎 **Buscar libros** - Busca por título y autor en tiempo real
-- ⭐ **Calificaciones** - Califica los libros que has leído (1-5 estrellas)
-- 📝 **Notas personales** - Guarda tus impresiones y reflexiones
-- 💾 **Sincronización en la nube** - Almacenamiento en Firebase Firestore
-- 📱 **Responsive Design** - Funciona perfectamente en móvil, tablet y desktop
-- 🚀 **Despliegue automático** - GitHub Actions deploy a GitHub Pages
+- **Agregar/Editar/Eliminar libros**
+- **Búsqueda por ISBN** - Integración con OpenLibrary API para autocompletar datos
+- **Filtrado** - Por género, autor y estado de lectura
+- **Buscar libros** - Por título y autor en tiempo real
+- **Calificaciones** - Calificación de los libros leídos (1-5 estrellas)
+- **Notas personales** - Guardar impresiones y reflexiones
+- **Sincronización en la nube** - Almacenamiento en Firebase Firestore
+- **Responsive Design** - Funciona en móvil, tablet y desktop
+- **Despliegue automático** - GitHub Actions deploy a GitHub Pages
 
 ## 🛠️ Tecnologías Utilizadas
 
@@ -22,32 +22,6 @@ Una aplicación web moderna para gestionar tu biblioteca personal, construida co
 - **Hosting**: GitHub Pages
 - **CI/CD**: GitHub Actions
 
-## 📋 Requisitos Previos
-
-- Cuenta de GitHub (para alojar el repositorio y usar GitHub Pages)
-- Cuenta de Firebase (gratuita)
-- Navegador web moderno
-
-## 🚀 Guía de Instalación
-
-### 1. Crear un Proyecto en Firebase
-
-1. Ve a [Firebase Console](https://console.firebase.google.com/)
-2. Haz clic en "Add project"
-3. Completa el formulario:
-   - Nombre del proyecto: `MerceBiblio`
-   - Acepta los términos
-   - Selecciona la configuración de Google Analytics (opcional)
-4. Espera a que se cree el proyecto
-
-### 2. Configurar Firestore
-
-1. En la consola de Firebase, ve a **Firestore Database**
-2. Haz clic en **Create Database**
-3. Selecciona:
-   - Ubicación: La más cercana a tu región
-   - Modo de inicio: **Modo de prueba** (para desarrollo) o **Modo de producción** (con reglas de seguridad)
-4. Haz clic en **Create**
 
 **Reglas de Seguridad (importante):**
 
@@ -64,48 +38,6 @@ service cloud.firestore {
   }
 }
 ```
-
-### 3. Obtener Configuración de Firebase
-
-1. En la consola de Firebase, ve a **Settings** (engranaje) → **Project Settings**
-2. Desplázate hasta **Your apps**
-3. Haz clic en el icono de web `</>`
-4. Copia la configuración que aparece:
-
-```javascript
-const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
-};
-```
-
-### 4. Configurar la Aplicación
-
-1. Abre `js/firebase.js`
-2. Reemplaza los valores TODO con tu configuración de Firebase:
-
-```javascript
-const firebaseConfig = {
-    apiKey: "TU_API_KEY",
-    authDomain: "TU_AUTH_DOMAIN",
-    projectId: "TU_PROJECT_ID",
-    storageBucket: "TU_STORAGE_BUCKET",
-    messagingSenderId: "TU_MESSAGING_SENDER_ID",
-    appId: "TU_APP_ID"
-};
-```
-
-### 5. Configurar GitHub Pages
-
-1. Ve a tu repositorio en GitHub
-2. Ve a **Settings** → **Pages**
-3. En la sección "Build and deployment":
-   - Source: **GitHub Actions**
-4. El workflow ya está configurado automáticamente
 
 ## 📖 Cómo Usar
 
@@ -153,7 +85,7 @@ const firebaseConfig = {
 ## 📁 Estructura del Proyecto
 
 ```
-MerceBiblio/
+/
 ├── index.html              # Estructura HTML principal
 ├── css/
 │   └── styles.css          # Estilos responsivos (CSS Grid + Flexbox)
@@ -168,19 +100,12 @@ MerceBiblio/
 └── README.md               # Este archivo
 ```
 
-## 🔐 Seguridad
-
-- **Nunca compartas** tu `apiKey` de Firebase en repositorios públicos
-- Usa variables de entorno en producción
-- Configura reglas de seguridad en Firestore apropiadamente
-- Para un uso completamente privado, considera usar autenticación en Firebase
-
 ## 📱 Responsive Design
 
 La aplicación está optimizada para:
-- 📱 Dispositivos móviles (320px - 480px)
-- 📱 Tablets (481px - 768px)
-- 💻 Desktops (769px+)
+- Dispositivos móviles (320px - 480px)
+- Tablets (481px - 768px)
+- Desktops (769px+)
 
 ## 🐛 Solución de Problemas
 
@@ -209,14 +134,3 @@ Este proyecto es de uso personal y educativo.
 - Reportar bugs
 - Sugerir nuevas características
 - Hacer fork y crear pull requests
-
-## 📞 Soporte
-
-Si tienes problemas:
-1. Revisa la sección de "Solución de Problemas"
-2. Consulta la documentación de [Firebase](https://firebase.google.com/docs)
-3. Revisa la [API de OpenLibrary](https://openlibrary.org/developers/api)
-
----
-
-**¡Disfruta organizando tu biblioteca! 📚✨**
