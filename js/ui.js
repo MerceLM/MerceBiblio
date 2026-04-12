@@ -4,6 +4,7 @@ let editingBookId = null;
 let pendingDeleteBookId = null;
 
 const ui = {};
+const ALPHABET = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'Ñ', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '#'];
 
 function getById(id) {
     return document.getElementById(id);
@@ -44,8 +45,7 @@ function cacheElements() {
     ui.coverPreviewImg = getById('coverPreviewImg');
     ui.cancelEditBtn = getById('cancelEditBtn');
 
-    ui.bookFormSidebar = getById('bookFormSidebar');
-    ui.sidebarOverlay  = getById('sidebarOverlay');
+    ui.bookFormModal   = getById('bookFormModal');
     ui.toggleFormBtn   = getById('toggleFormBtn');
     ui.closeSidebarBtn = getById('closeSidebarBtn');
     ui.sidebarTitle    = getById('sidebarTitle');
@@ -60,6 +60,7 @@ function cacheElements() {
     ui.totalBooks = getById('totalBooks');
     ui.addedLastYear = getById('addedLastYear');
     ui.readLastYear = getById('readLastYear');
+    ui.alphabetNav = getById('alphabetNav');
 
     ui.deleteModal = getById('deleteModal');
     ui.confirmDeleteBtn = getById('confirmDeleteBtn');
@@ -98,20 +99,28 @@ function bindEvents() {
         ui.searchInput.addEventListener('input', applyFiltersAndRender);
     }
 
+    if (ui.alphabetNav) {
+        ui.alphabetNav.addEventListener('click', handleAlphabetClick);
+    }
+
     if (ui.coverUrl) {
         ui.coverUrl.addEventListener('input', (event) => updateCoverPreview(event.target.value));
     }
 
     if (ui.toggleFormBtn) {
-        ui.toggleFormBtn.addEventListener('click', openSidebar);
+        ui.toggleFormBtn.addEventListener('click', openFormModal);
     }
 
     if (ui.closeSidebarBtn) {
-        ui.closeSidebarBtn.addEventListener('click', closeSidebar);
+        ui.closeSidebarBtn.addEventListener('click', closeFormModal);
     }
 
-    if (ui.sidebarOverlay) {
-        ui.sidebarOverlay.addEventListener('click', closeSidebar);
+    if (ui.bookFormModal) {
+        ui.bookFormModal.addEventListener('click', (event) => {
+            if (event.target === ui.bookFormModal) {
+                closeFormModal();
+            }
+        });
     }
 
     if (ui.genreFilter) {
@@ -253,23 +262,52 @@ function syncReadDateAvailability() {
     }
 }
 
-function openSidebar() {
-    if (ui.bookFormSidebar) {
-        ui.bookFormSidebar.classList.add('sidebar-open');
-    }
-    if (ui.sidebarOverlay) {
-        ui.sidebarOverlay.classList.add('active');
+function openFormModal() {
+    if (ui.bookFormModal) {
+        ui.bookFormModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
     }
 }
 
-function closeSidebar() {
-    if (ui.bookFormSidebar) {
-        ui.bookFormSidebar.classList.remove('sidebar-open');
-    }
-    if (ui.sidebarOverlay) {
-        ui.sidebarOverlay.classList.remove('active');
+function closeFormModal() {
+    if (ui.bookFormModal) {
+        ui.bookFormModal.style.display = 'none';
+        document.body.style.overflow = '';
     }
 }
+
+function showToast(message, type, duration) {
+    type = type || 'info';
+    duration = (duration !== undefined) ? duration : 4500;
+
+    const container = getById('toastContainer');
+    if (!container) {
+        console.warn('[' + type + '] ' + message);
+        return;
+    }
+
+    const icons = { error: '❌', success: '✅', info: 'ℹ️', warning: '⚠️' };
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-' + type;
+    toast.innerHTML =
+        '<span class="toast-icon">' + (icons[type] || icons.info) + '</span>' +
+        '<span class="toast-message">' + escapeHtml(message) + '</span>' +
+        '<button type="button" class="toast-close" aria-label="Cerrar">✕</button>';
+
+    const dismiss = function () {
+        toast.style.animation = 'toastFadeOut 0.3s ease forwards';
+        setTimeout(function () { if (toast.parentNode) { toast.remove(); } }, 300);
+    };
+
+    toast.querySelector('.toast-close').addEventListener('click', dismiss);
+    container.appendChild(toast);
+
+    if (duration > 0) {
+        setTimeout(dismiss, duration);
+    }
+}
+
+window.showToast = showToast;
 
 function updateCoverPreview(url) {
     if (!ui.coverPreview || !ui.coverPreviewImg) {
@@ -297,31 +335,31 @@ async function handleFormSubmit(event) {
         const book = collectBookFromForm();
 
         if (!book.titulo || !book.autor) {
-            alert('El titulo y el autor son obligatorios.');
+            showToast('El título y el autor son obligatorios.', 'warning');
             return;
         }
 
         if (book.status === 'Leído' && !book.fechaLectura) {
-            alert('Si el estado es "Leído", debes indicar la fecha de lectura.');
+            showToast('Si el estado es "Leído", debes indicar la fecha de lectura.', 'warning');
             return;
         }
 
         if (book.status !== 'Leído' && book.fechaLectura) {
-            alert('La fecha de lectura solo se permite cuando el estado es "Leído".');
+            showToast('La fecha de lectura solo se permite cuando el estado es "Leído".', 'warning');
             return;
         }
 
         if (book.fechaIntroduccion && book.fechaLectura && book.fechaLectura < book.fechaIntroduccion) {
-            alert('La fecha de lectura no puede ser anterior a la fecha de introduccion.');
+            showToast('La fecha de lectura no puede ser anterior a la fecha de introducción.', 'warning');
             return;
         }
 
         await saveBook(book);
         resetForm();
-        closeSidebar();
+        closeFormModal();
     } catch (error) {
         console.error('Error guardando libro desde UI:', error);
-        alert('No se pudo guardar el libro. Revisa la consola (F12).');
+        showToast('No se pudo guardar el libro. Revisa la consola (F12).', 'error');
     }
 }
 
@@ -361,13 +399,13 @@ function enterEditMode(bookId) {
 
     updateRatingLabel();
     syncReadDateAvailability();
-    openSidebar();
+    openFormModal();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function cancelEditMode() {
     resetForm();
-    closeSidebar();
+    closeFormModal();
 }
 
 function resetForm() {
@@ -429,7 +467,7 @@ async function handleIsbnSearch() {
 
     const isbn = ui.isbnInput.value.trim();
     if (!isbn) {
-        alert('Introduce un ISBN para buscar.');
+        showToast('Introduce un ISBN para buscar.', 'info');
         return;
     }
 
@@ -449,7 +487,7 @@ async function handleIsbnSearch() {
         }
     } catch (error) {
         console.error('Error en autocompletado por ISBN:', error);
-        alert(error.message || 'No se pudo completar el libro por ISBN.');
+        showToast(error.message || 'No se pudo encontrar el libro por ISBN.', 'error');
     }
 }
 
@@ -500,7 +538,7 @@ async function confirmDeleteBook() {
         await deleteBook(pendingDeleteBookId);
     } catch (error) {
         console.error('Error eliminando libro desde UI:', error);
-        alert('No se pudo eliminar el libro. Revisa la consola (F12).');
+        showToast('No se pudo eliminar el libro. Revisa la consola (F12).', 'error');
     } finally {
         closeDeleteModal();
     }
@@ -525,7 +563,10 @@ function applyFiltersAndRender() {
         return matchesSearch && matchesGenre && matchesCollection && matchesStatus && matchesAuthor;
     });
 
+    filteredBooks = sortBooksByAuthor(filteredBooks);
+
     renderBooks(filteredBooks);
+    renderAlphabetNav(filteredBooks);
     updateStats();
 }
 
@@ -555,7 +596,7 @@ function renderBookCard(book) {
         : '';
 
     return `
-        <article class="book-card" data-id="${escapeHtml(book.id)}">
+        <article class="book-card" data-id="${escapeHtml(book.id)}" data-author-initial="${escapeHtml(getAuthorInitial(book.autor))}">
             <div class="book-cover">${coverHtml}</div>
             <div class="book-content">
                 <h3 class="book-title">${escapeHtml(book.titulo || 'Sin titulo')}</h3>
@@ -599,6 +640,67 @@ function renderBookCard(book) {
             </div>
         </article>
     `;
+}
+
+function sortBooksByAuthor(books) {
+    return [...books].sort((a, b) => {
+        const byAuthor = (a.autor || '').localeCompare((b.autor || ''), 'es', { sensitivity: 'base' });
+        if (byAuthor !== 0) {
+            return byAuthor;
+        }
+        return (a.titulo || '').localeCompare((b.titulo || ''), 'es', { sensitivity: 'base' });
+    });
+}
+
+function getAuthorInitial(author) {
+    const value = String(author || '').trim();
+    if (!value) {
+        return '#';
+    }
+
+    const firstChar = value.charAt(0).toUpperCase();
+    if (firstChar === 'Ñ') {
+        return 'Ñ';
+    }
+
+    const normalized = firstChar.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return /^[A-Z]$/.test(normalized) ? normalized : '#';
+}
+
+function renderAlphabetNav(books) {
+    if (!ui.alphabetNav) {
+        return;
+    }
+
+    const availableLetters = new Set(books.map((book) => getAuthorInitial(book.autor)));
+    ui.alphabetNav.innerHTML = ALPHABET.map((letter) => {
+        const isAvailable = availableLetters.has(letter);
+        const className = isAvailable ? 'alphabet-letter' : 'alphabet-letter is-disabled';
+        return `<button type="button" class="${className}" data-letter="${letter}" ${isAvailable ? '' : 'disabled'}>${letter}</button>`;
+    }).join('');
+}
+
+function handleAlphabetClick(event) {
+    const button = event.target.closest('button[data-letter]');
+    if (!button || button.disabled) {
+        return;
+    }
+
+    const letter = button.dataset.letter;
+    const target = document.querySelector(`.book-card[data-author-initial="${letter}"]`);
+    if (!target) {
+        return;
+    }
+
+    const header = document.querySelector('.header');
+    const headerHeight = header ? header.getBoundingClientRect().height : 0;
+    const extraOffset = 12;
+    const targetTop = target.getBoundingClientRect().top + window.scrollY - headerHeight - extraOffset;
+
+    window.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: 'smooth'
+    });
 }
 
 function formatDateForDisplay(value) {

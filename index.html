@@ -29,16 +29,14 @@
     <!-- ── CONTENIDO DE LA APP (oculto hasta login) ──────────── -->
     <div id="appContent" class="app-wrapper" style="display: none;">
 
-        <!-- Overlay del sidebar -->
-        <div id="sidebarOverlay" class="sidebar-overlay"></div>
-
-        <!-- Sidebar con formulario -->
-        <aside id="bookFormSidebar" class="sidebar">
-            <div class="sidebar-header">
-                <h2 id="sidebarTitle">Agregar libro</h2>
-                <button type="button" id="closeSidebarBtn" class="btn-icon-close" aria-label="Cerrar panel">✕</button>
-            </div>
-            <div class="sidebar-body">
+        <!-- Modal del formulario -->
+        <div id="bookFormModal" class="book-form-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="sidebarTitle">
+            <div class="book-form-dialog">
+                <div class="book-form-header">
+                    <h2 id="sidebarTitle">Agregar libro</h2>
+                    <button type="button" id="closeSidebarBtn" class="btn-icon-close" aria-label="Cerrar">✕</button>
+                </div>
+                <div class="book-form-body">
                 <form id="bookForm">
                     <div class="form-group">
                         <label for="isbnInput">Buscar por ISBN</label>
@@ -129,8 +127,9 @@
                         <button type="button" id="cancelEditBtn" class="btn btn-secondary" style="display: none;">❌ Cancelar edición</button>
                     </div>
                 </form>
+                </div>
             </div>
-        </aside>
+        </div>
 
         <!-- Contenedor principal -->
         <div class="container">
@@ -182,6 +181,7 @@
                                 <option value="">Todos los autores</option>
                             </select>
                         </div>
+                        <div id="alphabetNav" class="alphabet-nav"></div>
                         <div class="stats">
                             <span id="totalBooks">Total: 0 libros</span>
                             <span id="addedLastYear">Añadidos último año: 0</span>
@@ -229,5 +229,6 @@
     <script src="js/openLibrary.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/app.js"></script>
+    <div id="toastContainer" class="toast-container"></div>
 </body>
 </html>

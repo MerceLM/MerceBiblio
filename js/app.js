@@ -29,7 +29,9 @@ function bindAuthButtons() {
                 await signInWithGoogle();
             } catch (error) {
                 console.error('Error iniciando sesión:', error);
-                alert('No se pudo iniciar sesión con Google.');
+                if (typeof showToast === 'function') {
+                    showToast('No se pudo iniciar sesión con Google.', 'error');
+                }
             }
         });
     }
@@ -40,7 +42,9 @@ function bindAuthButtons() {
                 await signOutUser();
             } catch (error) {
                 console.error('Error cerrando sesión:', error);
-                alert('No se pudo cerrar sesión.');
+                if (typeof showToast === 'function') {
+                    showToast('No se pudo cerrar sesión.', 'error');
+                }
             }
         });
     }
@@ -77,7 +81,9 @@ async function startApp() {
         console.log('✅ MerceBiblio inicializado correctamente');
     } catch (error) {
         console.error('❌ Error inicializando la app:', error);
-        alert('Error al inicializar. Verifica la consola (F12).');
+        if (typeof showToast === 'function') {
+            showToast('Error al inicializar. Revisa la consola (F12).', 'error');
+        }
     }
 }
 
