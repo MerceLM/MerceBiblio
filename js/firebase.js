@@ -5,13 +5,12 @@ import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc } 
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-    apiKey: 'YOUR_API_KEY',
-    authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-    databaseURL: 'https://YOUR_PROJECT_ID.firebaseio.com',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT_ID.appspot.com',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    appId: 'YOUR_APP_ID'
+  apiKey: "AIzaSyBpvlcOcbE-R0mSvA6VoF2BJHeWmQH5T2w",
+  authDomain: "mercebiblio-4c914.firebaseapp.com",
+  projectId: "mercebiblio-4c914",
+  storageBucket: "mercebiblio-4c914.firebasestorage.app",
+  messagingSenderId: "656739331088",
+  appId: "1:656739331088:web:2581c8ee8d3e73d52cae95"
 };
 
 // Initialize Firebase
