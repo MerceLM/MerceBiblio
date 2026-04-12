@@ -2,6 +2,8 @@ let allBooks = [];
 let filteredBooks = [];
 let editingBookId = null;
 let pendingDeleteBookId = null;
+let pendingInfoBookId = null;
+let isIsbnLoading = false;
 
 const ui = {};
 const ALPHABET = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'Ñ', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '#'];
@@ -32,15 +34,16 @@ function cacheElements() {
     ui.author = getById('author');
     ui.year = getById('year');
     ui.pages = getById('pages');
-    ui.genre = getById('genre');
     ui.collection = getById('collection');
     ui.status = getById('status');
     ui.dateAdded = getById('dateAdded');
     ui.dateRead = getById('dateRead');
     ui.rating = getById('rating');
     ui.ratingValue = getById('ratingValue');
-    ui.notes = getById('notes');
     ui.coverUrl = getById('coverUrl');
+    ui.synopsis = getById('synopsis');
+    ui.isbn = getById('isbn');
+    ui.openLibraryWorkKey = getById('openLibraryWorkKey');
     ui.coverPreview = getById('coverPreview');
     ui.coverPreviewImg = getById('coverPreviewImg');
     ui.cancelEditBtn = getById('cancelEditBtn');
@@ -51,7 +54,6 @@ function cacheElements() {
     ui.sidebarTitle    = getById('sidebarTitle');
 
     ui.searchInput = getById('searchInput');
-    ui.genreFilter = getById('genreFilter');
     ui.collectionFilter = getById('collectionFilter');
     ui.statusFilter = getById('statusFilter');
     ui.authorFilter = getById('authorFilter');
@@ -65,6 +67,12 @@ function cacheElements() {
     ui.deleteModal = getById('deleteModal');
     ui.confirmDeleteBtn = getById('confirmDeleteBtn');
     ui.cancelDeleteBtn = getById('cancelDeleteBtn');
+
+    ui.bookInfoModal = getById('bookInfoModal');
+    ui.bookInfoTitle = getById('bookInfoTitle');
+    ui.bookInfoMeta = getById('bookInfoMeta');
+    ui.bookInfoSynopsis = getById('bookInfoSynopsis');
+    ui.closeBookInfoBtn = getById('closeBookInfoBtn');
 
     ui.submitBtn = ui.form ? ui.form.querySelector('button[type="submit"]') : null;
 }
@@ -87,6 +95,12 @@ function bindEvents() {
     }
 
     if (ui.isbnInput) {
+        ui.isbnInput.addEventListener('input', (event) => {
+            if (ui.isbn) {
+                ui.isbn.value = normalizeIsbnForStorage(event.target.value);
+            }
+        });
+
         ui.isbnInput.addEventListener('keydown', (event) => {
             if (event.key === 'Enter') {
                 event.preventDefault();
@@ -121,10 +135,6 @@ function bindEvents() {
                 closeFormModal();
             }
         });
-    }
-
-    if (ui.genreFilter) {
-        ui.genreFilter.addEventListener('change', applyFiltersAndRender);
     }
 
     if (ui.collectionFilter) {
@@ -162,6 +172,18 @@ function bindEvents() {
             }
         });
     }
+
+    if (ui.closeBookInfoBtn) {
+        ui.closeBookInfoBtn.addEventListener('click', closeBookInfoModal);
+    }
+
+    if (ui.bookInfoModal) {
+        ui.bookInfoModal.addEventListener('click', (event) => {
+            if (event.target === ui.bookInfoModal) {
+                closeBookInfoModal();
+            }
+        });
+    }
 }
 
 function normalizeBook(rawBook) {
@@ -170,15 +192,16 @@ function normalizeBook(rawBook) {
         titulo: String(rawBook.titulo || rawBook.title || '').trim(),
         autor: String(rawBook.autor || rawBook.author || '').trim(),
         anyo: parseIntegerOrNull(rawBook.anyo ?? rawBook.year),
-        paginas: parseIntegerOrNull(rawBook.paginas ?? rawBook.pages),
-        genero: String(rawBook.genero || rawBook.genre || 'Otro').trim(),
+        paginas: normalizePagesValue(rawBook.paginas ?? rawBook.pages),
         coleccion: String(rawBook.coleccion || rawBook.collection || rawBook.serie || '').trim(),
         status: String(rawBook.status || 'Por leer').trim(),
         puntuacion: parseRating(rawBook.puntuacion ?? rawBook.rating),
-        notas: String(rawBook.notas || rawBook.notes || '').trim(),
         portada: String(rawBook.portada || rawBook.coverUrl || '').trim(),
         fechaIntroduccion: normalizeDateValue(rawBook.fechaIntroduccion || rawBook.dateAdded || rawBook.createdAt),
         fechaLectura: normalizeDateValue(rawBook.fechaLectura || rawBook.dateRead),
+        sinopsis: String(rawBook.sinopsis || rawBook.synopsis || '').trim(),
+        isbn: String(rawBook.isbn || '').trim(),
+        openLibraryWorkKey: String(rawBook.openLibraryWorkKey || rawBook.workKey || '').trim(),
         createdAt: rawBook.createdAt || null,
         updatedAt: rawBook.updatedAt || null
     };
@@ -232,23 +255,60 @@ function parseRating(value) {
     return parsed;
 }
 
+function normalizePagesValue(value) {
+    if (value === null || value === undefined) {
+        return '';
+    }
+    return String(value).trim();
+}
+
 function collectBookFromForm() {
+    const isbnFromSearch = ui.isbn?.value || '';
+    const isbnFromInput = ui.isbnInput?.value || '';
+    const normalizedIsbn = normalizeIsbnForStorage(isbnFromSearch || isbnFromInput);
+
     return {
         id: editingBookId,
         titulo: ui.title.value.trim(),
         autor: ui.author.value.trim(),
         anyo: parseIntegerOrNull(ui.year.value),
-        paginas: parseIntegerOrNull(ui.pages.value),
-        genero: ui.genre.value,
+        paginas: normalizePagesValue(ui.pages.value),
         coleccion: ui.collection?.value.trim() || '',
         status: ui.status.value,
         fechaIntroduccion: ui.dateAdded?.value || '',
         fechaLectura: ui.dateRead?.value || '',
         puntuacion: parseRating(ui.rating.value),
-        notas: ui.notes.value.trim(),
-        portada: ui.coverUrl.value.trim()
+        portada: ui.coverUrl.value.trim(),
+        sinopsis: ui.synopsis?.value.trim() || '',
+        isbn: normalizedIsbn,
+        openLibraryWorkKey: ui.openLibraryWorkKey?.value.trim() || ''
     };
 }
+
+function normalizeIsbnForStorage(value) {
+    return String(value || '').replace(/[\s-]/g, '').trim().toUpperCase();
+}
+
+function setIsbnSearchLoading(isLoading) {
+    isIsbnLoading = Boolean(isLoading);
+
+    if (ui.searchIsbnBtn) {
+        const defaultLabel = ui.searchIsbnBtn.dataset.defaultLabel || 'Buscar';
+        if (!ui.searchIsbnBtn.dataset.defaultLabel) {
+            ui.searchIsbnBtn.dataset.defaultLabel = defaultLabel;
+        }
+
+        ui.searchIsbnBtn.disabled = isIsbnLoading;
+        ui.searchIsbnBtn.classList.toggle('is-loading', isIsbnLoading);
+        ui.searchIsbnBtn.setAttribute('aria-busy', String(isIsbnLoading));
+        ui.searchIsbnBtn.textContent = isIsbnLoading ? 'Buscando...' : defaultLabel;
+    }
+
+    if (ui.isbnInput) {
+        ui.isbnInput.disabled = isIsbnLoading;
+    }
+}
+
 function syncReadDateAvailability() {
     if (!ui.status || !ui.dateRead) {
         return;
@@ -374,7 +434,6 @@ function enterEditMode(bookId) {
     ui.author.value = book.autor;
     ui.year.value = book.anyo || '';
     ui.pages.value = book.paginas || '';
-    ui.genre.value = book.genero || 'Otro';
     if (ui.collection) {
         ui.collection.value = book.coleccion || '';
     }
@@ -386,8 +445,19 @@ function enterEditMode(bookId) {
         ui.dateRead.value = book.fechaLectura || '';
     }
     ui.rating.value = parseRating(book.puntuacion);
-    ui.notes.value = book.notas || '';
     ui.coverUrl.value = book.portada || '';
+    if (ui.synopsis) {
+        ui.synopsis.value = book.sinopsis || '';
+    }
+    if (ui.isbnInput) {
+        ui.isbnInput.value = book.isbn || '';
+    }
+    if (ui.isbn) {
+        ui.isbn.value = book.isbn || '';
+    }
+    if (ui.openLibraryWorkKey) {
+        ui.openLibraryWorkKey.value = book.openLibraryWorkKey || '';
+    }
     updateCoverPreview(ui.coverUrl.value);
 
     if (ui.cancelEditBtn) {
@@ -415,9 +485,6 @@ function resetForm() {
         ui.form.reset();
     }
 
-    if (ui.genre) {
-        ui.genre.value = 'Ficción';
-    }
     if (ui.status) {
         ui.status.value = 'Por leer';
     }
@@ -432,6 +499,18 @@ function resetForm() {
     }
     if (ui.dateRead) {
         ui.dateRead.value = '';
+    }
+    if (ui.synopsis) {
+        ui.synopsis.value = '';
+    }
+    if (ui.isbnInput) {
+        ui.isbnInput.value = '';
+    }
+    if (ui.isbn) {
+        ui.isbn.value = '';
+    }
+    if (ui.openLibraryWorkKey) {
+        ui.openLibraryWorkKey.value = '';
     }
     updateCoverPreview('');
 
@@ -465,29 +544,47 @@ async function handleIsbnSearch() {
         return;
     }
 
+    if (isIsbnLoading) {
+        return;
+    }
+
     const isbn = ui.isbnInput.value.trim();
     if (!isbn) {
         showToast('Introduce un ISBN para buscar.', 'info');
         return;
     }
 
+    setIsbnSearchLoading(true);
+
     try {
         const result = await searchBookByISBN(isbn);
+        const normalizedIsbn = normalizeIsbnForStorage(result.isbn || isbn);
 
         ui.title.value = result.title || '';
         ui.author.value = result.author || '';
         ui.year.value = parseIntegerOrNull(result.year) || '';
-        ui.pages.value = parseIntegerOrNull(result.pages) || '';
+        ui.pages.value = normalizePagesValue(result.pages);
         ui.coverUrl.value = result.coverUrl || '';
+        if (ui.synopsis) {
+            ui.synopsis.value = result.synopsis || '';
+        }
+        if (ui.isbnInput) {
+            ui.isbnInput.value = normalizedIsbn;
+        }
+        if (ui.isbn) {
+            ui.isbn.value = normalizedIsbn;
+        }
+        if (ui.openLibraryWorkKey) {
+            ui.openLibraryWorkKey.value = result.workKey || '';
+        }
         updateCoverPreview(ui.coverUrl.value);
 
-        if (result.genre && ui.genre) {
-            const hasOption = Array.from(ui.genre.options).some((option) => option.value === result.genre);
-            ui.genre.value = hasOption ? result.genre : 'Otro';
-        }
+        showToast(result.synopsis ? 'Datos del libro completados (incluye sinopsis).' : 'Datos del libro completados.', 'success', 2200);
     } catch (error) {
         console.error('Error en autocompletado por ISBN:', error);
         showToast(error.message || 'No se pudo encontrar el libro por ISBN.', 'error');
+    } finally {
+        setIsbnSearchLoading(false);
     }
 }
 
@@ -504,6 +601,10 @@ function handleBooksGridClick(event) {
 
         if (action === 'delete') {
             openDeleteModal(bookId);
+        }
+
+        if (action === 'info') {
+            openBookInfoModal(bookId);
         }
         return;
     }
@@ -528,6 +629,47 @@ function closeDeleteModal() {
     }
 }
 
+function openBookInfoModal(bookId) {
+    const book = allBooks.find((item) => item.id === bookId);
+    if (!book) {
+        return;
+    }
+
+    pendingInfoBookId = bookId;
+
+    if (ui.bookInfoTitle) {
+        ui.bookInfoTitle.textContent = book.titulo || 'Sin titulo';
+    }
+
+    if (ui.bookInfoMeta) {
+        ui.bookInfoMeta.textContent = `${book.autor || 'Autor desconocido'}${book.anyo ? ' • ' + book.anyo : ''}`;
+    }
+
+    if (ui.bookInfoSynopsis) {
+        ui.bookInfoSynopsis.innerHTML = [
+            `<p><strong>Colección/Serie:</strong> ${escapeHtml(book.coleccion || '-')}</p>`,
+            `<p><strong>ISBN:</strong> ${escapeHtml(book.isbn || '-')}</p>`,
+            `<p><strong>Año:</strong> ${escapeHtml(book.anyo || '-')}</p>`,
+            `<p><strong>Páginas:</strong> ${escapeHtml(book.paginas || '-')}</p>`,
+            `<p><strong>Introducido:</strong> ${escapeHtml(formatDateForDisplay(book.fechaIntroduccion))}</p>`,
+            `<p><strong>Leído:</strong> ${escapeHtml(formatDateForDisplay(book.fechaLectura))}</p>`,
+            `<p><strong>Sinopsis:</strong></p>`,
+            `<p>${escapeHtml(book.sinopsis || 'Sin sinopsis disponible.')}</p>`
+        ].join('');
+    }
+
+    if (ui.bookInfoModal) {
+        ui.bookInfoModal.style.display = 'flex';
+    }
+}
+
+function closeBookInfoModal() {
+    pendingInfoBookId = null;
+    if (ui.bookInfoModal) {
+        ui.bookInfoModal.style.display = 'none';
+    }
+}
+
 async function confirmDeleteBook() {
     if (!pendingDeleteBookId) {
         closeDeleteModal();
@@ -546,7 +688,6 @@ async function confirmDeleteBook() {
 
 function applyFiltersAndRender() {
     const searchTerm = (ui.searchInput?.value || '').trim().toLowerCase();
-    const genreFilter = ui.genreFilter?.value || '';
     const collectionFilter = ui.collectionFilter?.value || '';
     const statusFilter = ui.statusFilter?.value || '';
     const authorFilter = ui.authorFilter?.value || '';
@@ -555,12 +696,11 @@ function applyFiltersAndRender() {
         const matchesSearch = !searchTerm
             || book.titulo.toLowerCase().includes(searchTerm)
             || book.autor.toLowerCase().includes(searchTerm);
-        const matchesGenre = !genreFilter || book.genero === genreFilter;
         const matchesCollection = !collectionFilter || book.coleccion === collectionFilter;
         const matchesStatus = !statusFilter || book.status === statusFilter;
         const matchesAuthor = !authorFilter || book.autor === authorFilter;
 
-        return matchesSearch && matchesGenre && matchesCollection && matchesStatus && matchesAuthor;
+        return matchesSearch && matchesCollection && matchesStatus && matchesAuthor;
     });
 
     filteredBooks = sortBooksByAuthor(filteredBooks);
@@ -591,8 +731,8 @@ function renderBookCard(book) {
         ? `<img src="${escapeHtml(book.portada)}" alt="Portada de ${escapeHtml(book.titulo)}" loading="lazy">`
         : '<div class="book-cover-placeholder">📖</div>';
 
-    const notesHtml = book.notas
-        ? `<p class="book-notes">${escapeHtml(book.notas)}</p>`
+    const collectionHtml = book.coleccion
+        ? `<p class="book-series"><strong>Colección/Serie:</strong> ${escapeHtml(book.coleccion)}</p>`
         : '';
 
     return `
@@ -601,41 +741,15 @@ function renderBookCard(book) {
             <div class="book-content">
                 <h3 class="book-title">${escapeHtml(book.titulo || 'Sin titulo')}</h3>
                 <p class="book-author">${escapeHtml(book.autor || 'Autor desconocido')}</p>
-
-                <div class="book-info">
-                    <div class="book-info-item">
-                        <span class="book-info-label">Año</span>
-                        <span>${book.anyo || '-'}</span>
-                    </div>
-                    <div class="book-info-item">
-                        <span class="book-info-label">Paginas</span>
-                        <span>${book.paginas || '-'}</span>
-                    </div>
-                    <div class="book-info-item">
-                        <span class="book-info-label">Genero</span>
-                        <span>${escapeHtml(book.genero || 'Otro')}</span>
-                    </div>
-                    <div class="book-info-item">
-                        <span class="book-info-label">Colección/Serie</span>
-                        <span>${escapeHtml(book.coleccion || '-')}</span>
-                    </div>
-                    <div class="book-info-item">
-                        <span class="book-info-label">Introducido</span>
-                        <span>${escapeHtml(formatDateForDisplay(book.fechaIntroduccion))}</span>
-                    </div>
-                    <div class="book-info-item">
-                        <span class="book-info-label">Leido</span>
-                        <span>${escapeHtml(formatDateForDisplay(book.fechaLectura))}</span>
-                    </div>
-                </div>
+                ${collectionHtml}
 
                 <span class="book-status ${getStatusClass(book.status)}">${escapeHtml(book.status)}</span>
                 <div class="book-rating"><span class="stars">${renderStars(book.puntuacion)}</span></div>
-                ${notesHtml}
+                <button type="button" class="link-button" data-action="info" data-id="${escapeHtml(book.id)}">Más información</button>
 
                 <div class="book-actions">
-                    <button type="button" class="btn btn-edit" data-action="edit" data-id="${escapeHtml(book.id)}">Editar</button>
-                    <button type="button" class="btn btn-delete" data-action="delete" data-id="${escapeHtml(book.id)}">Eliminar</button>
+                    <button type="button" class="btn btn-edit" data-action="edit" data-id="${escapeHtml(book.id)}">✏️ Editar</button>
+                    <button type="button" class="btn btn-delete" data-action="delete" data-id="${escapeHtml(book.id)}">&#x1F5D1;&#xFE0F; Eliminar</button>
                 </div>
             </div>
         </article>
@@ -725,6 +839,7 @@ function renderStars(rating) {
     return '★'.repeat(safeRating) + '☆'.repeat(5 - safeRating);
 }
 
+
 function getStatusClass(status) {
     switch (status) {
         case 'Leyendo':
@@ -770,20 +885,15 @@ function isDateWithinLastYear(value, oneYearAgoDate) {
 }
 
 function updateFilterOptions() {
-    if (!ui.genreFilter || !ui.collectionFilter || !ui.authorFilter) {
+    if (!ui.collectionFilter || !ui.authorFilter) {
         return;
     }
 
-    const currentGenre = ui.genreFilter.value;
     const currentCollection = ui.collectionFilter.value;
     const currentAuthor = ui.authorFilter.value;
 
-    const genres = Array.from(new Set(allBooks.map((book) => book.genero).filter(Boolean))).sort((a, b) => a.localeCompare(b));
     const collections = Array.from(new Set(allBooks.map((book) => book.coleccion).filter(Boolean))).sort((a, b) => a.localeCompare(b));
     const authors = Array.from(new Set(allBooks.map((book) => book.autor).filter(Boolean))).sort((a, b) => a.localeCompare(b));
-
-    ui.genreFilter.innerHTML = '<option value="">Todos los géneros</option>'
-        + genres.map((genre) => `<option value="${escapeHtml(genre)}">${escapeHtml(genre)}</option>`).join('');
 
     ui.collectionFilter.innerHTML = '<option value="">Todas las colecciones/series</option>'
         + collections.map((collection) => `<option value="${escapeHtml(collection)}">${escapeHtml(collection)}</option>`).join('');
@@ -791,7 +901,6 @@ function updateFilterOptions() {
     ui.authorFilter.innerHTML = '<option value="">Todos los autores</option>'
         + authors.map((author) => `<option value="${escapeHtml(author)}">${escapeHtml(author)}</option>`).join('');
 
-    ui.genreFilter.value = genres.includes(currentGenre) ? currentGenre : '';
     ui.collectionFilter.value = collections.includes(currentCollection) ? currentCollection : '';
     ui.authorFilter.value = authors.includes(currentAuthor) ? currentAuthor : '';
 }

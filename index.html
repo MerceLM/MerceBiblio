@@ -63,25 +63,7 @@
                     </div>
                     <div class="form-group">
                         <label for="pages">Número de páginas</label>
-                        <input type="number" id="pages" name="pages" min="1">
-                    </div>
-                    <div class="form-group">
-                        <label for="genre">Género</label>
-                        <select id="genre" name="genre">
-                            <option value="Ficción">Ficción</option>
-                            <option value="Misterio">Misterio</option>
-                            <option value="Romance">Romance</option>
-                            <option value="Ciencia Ficción">Ciencia Ficción</option>
-                            <option value="Fantasía">Fantasía</option>
-                            <option value="Aventura">Aventura</option>
-                            <option value="Suspense">Suspense</option>
-                            <option value="Biografía">Biografía</option>
-                            <option value="Historia">Historia</option>
-                            <option value="Poesía">Poesía</option>
-                            <option value="Ensayo">Ensayo</option>
-                            <option value="Infantil">Infantil</option>
-                            <option value="Otro">Otro</option>
-                        </select>
+                        <input type="text" id="pages" name="pages" placeholder="Ej: 352 o xii + 352">
                     </div>
                     <div class="form-group">
                         <label for="collection">Colección/Serie</label>
@@ -111,8 +93,8 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="notes">Notas personales</label>
-                        <textarea id="notes" name="notes" rows="4" placeholder="Mi opinión sobre el libro..."></textarea>
+                        <label for="synopsis">Sinopsis</label>
+                        <textarea id="synopsis" name="synopsis" rows="4" placeholder="Resumen o sinopsis del libro..."></textarea>
                     </div>
                     <div class="form-group">
                         <label for="coverUrl">URL de la portada</label>
@@ -123,9 +105,12 @@
                     </div>
 
                     <div class="form-actions">
-                        <button type="submit" class="btn btn-success">➕ Guardar libro</button>
+                        <button type="submit" class="btn btn-success"><strong>+</strong> Guardar libro</button>
                         <button type="button" id="cancelEditBtn" class="btn btn-secondary" style="display: none;">❌ Cancelar edición</button>
                     </div>
+
+                    <input type="hidden" id="isbn" name="isbn">
+                    <input type="hidden" id="openLibraryWorkKey" name="openLibraryWorkKey">
                 </form>
                 </div>
             </div>
@@ -155,7 +140,7 @@
                     <!-- Barra de herramientas -->
                     <div class="books-toolbar">
                         <button type="button" id="toggleFormBtn" class="btn btn-primary">
-                            ➕ Agregar libro
+                            <strong>+</strong> Agregar libro
                         </button>
                         <div class="search-box">
                             <input type="text" id="searchInput" placeholder="🔍 Buscar por título o autor...">
@@ -165,9 +150,6 @@
                     <!-- Filtros y estadísticas -->
                     <div class="filters-container">
                         <div class="filters-group">
-                            <select id="genreFilter">
-                                <option value="">Todos los géneros</option>
-                            </select>
                             <select id="collectionFilter">
                                 <option value="">Todas las colecciones/series</option>
                             </select>
@@ -215,6 +197,17 @@
             <div class="modal-buttons">
                 <button id="confirmDeleteBtn" class="btn btn-danger">Sí, eliminar</button>
                 <button id="cancelDeleteBtn" class="btn btn-secondary">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bookInfoModal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="bookInfoTitle">
+        <div class="modal-content modal-content-wide">
+            <h3 id="bookInfoTitle">Ficha del libro</h3>
+            <p id="bookInfoMeta" class="book-info-meta"></p>
+            <div id="bookInfoSynopsis" class="book-synopsis-text"></div>
+            <div class="modal-buttons">
+                <button type="button" id="closeBookInfoBtn" class="btn btn-primary">Cerrar</button>
             </div>
         </div>
     </div>

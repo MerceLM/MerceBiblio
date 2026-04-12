@@ -6,7 +6,7 @@ Biblioteca personal, construida con HTML, CSS, JavaScript vanilla y Firebase.
 
 - **Agregar/Editar/Eliminar libros**
 - **Búsqueda por ISBN** - Integración con OpenLibrary API para autocompletar datos
-- **Filtrado** - Por género, autor y estado de lectura
+- **Filtrado** - Por colección/serie, autor y estado de lectura
 - **Buscar libros** - Por título y autor en tiempo real
 - **Calificaciones** - Calificación de los libros leídos (1-5 estrellas)
 - **Notas personales** - Guardar impresiones y reflexiones
@@ -61,7 +61,7 @@ service cloud.firestore {
 ### Buscar y Filtrar
 
 - **Barra de búsqueda**: Busca por título o autor
-- **Filtro por género**: Selecciona un género específico
+- **Filtro por colección/serie**: Selecciona una colección o saga concreta
 - **Filtro por autor**: Selecciona un autor específico
 - **Filtro por estado**: Filtra por "Por leer", "Leyendo" o "Leído"
 - **Limpiar filtros**: Restaura la vista original
@@ -80,7 +80,8 @@ service cloud.firestore {
 
 ### Ver Detalles del Libro
 
-1. Haz clic en la tarjeta del libro para ver todos los detalles en una vista ampliada.
+1. Si el libro tiene sinopsis, en la tarjeta aparece el enlace "Leer mas" dentro de los campos del libro.
+2. Haz clic en "Leer mas" para abrir el modal con la sinopsis completa.
 
 ## 📁 Estructura del Proyecto
 

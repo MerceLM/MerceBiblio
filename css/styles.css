@@ -450,6 +450,23 @@ body {
 .btn:hover   { transform: translateY(-1px); box-shadow: var(--shadow-md); }
 .btn:active  { transform: translateY(0); }
 
+.btn.is-loading {
+    position: relative;
+    pointer-events: none;
+    opacity: 0.92;
+}
+
+.btn.is-loading::before {
+    content: '';
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid rgba(255,255,255,0.35);
+    border-top-color: rgba(255,255,255,0.95);
+    border-radius: 50%;
+    display: inline-block;
+    animation: spin 0.8s linear infinite;
+}
+
 .btn-primary          { background: var(--primary); color: #fff; }
 .btn-primary:hover    { background: var(--primary-dark); }
 
@@ -529,6 +546,12 @@ body {
 }
 .book-author { font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.875rem; }
 
+.book-series {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.625rem;
+}
+
 .book-info {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -537,6 +560,7 @@ body {
     font-size: 0.8125rem;
 }
 .book-info-item { display: flex; flex-direction: column; gap: 0.0625rem; }
+.book-info-item-full { grid-column: 1 / -1; }
 .book-info-label {
     font-weight: 600;
     color: var(--text-secondary);
@@ -576,12 +600,31 @@ body {
     line-height: 1.4;
 }
 
+.link-button {
+    background: none;
+    border: none;
+    color: var(--primary-dark);
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+}
+
+.link-button:hover {
+    text-decoration: underline;
+}
+
 .book-actions {
     display: flex;
     gap: 0.5rem;
     margin-top: auto;
     padding-top: 0.75rem;
     border-top: 1px solid var(--border);
+}
+
+.book-actions .btn {
+    flex: 1;
 }
 
 /* ── Empty State ───────────────────────────────────────────── */
@@ -620,6 +663,27 @@ body {
 .modal-content p   { color: var(--text-secondary); margin-bottom: 1.75rem; font-size: 0.9375rem; }
 .modal-buttons     { display: flex; gap: 0.75rem; }
 .modal-buttons .btn { flex: 1; }
+
+.modal-content-wide {
+    max-width: 640px;
+}
+
+.book-info-meta {
+    margin-bottom: 0.75rem;
+}
+
+.book-synopsis-text {
+    color: var(--text-primary);
+    background: var(--bg-light);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.875rem 1rem;
+    margin-bottom: 1rem;
+    line-height: 1.55;
+    max-height: 46vh;
+    overflow-y: auto;
+    white-space: pre-wrap;
+}
 
 /* ── Footer ────────────────────────────────────────────────── */
 .footer {
@@ -719,5 +783,10 @@ body {
 @keyframes toastFadeOut {
     from { opacity: 1; transform: translateX(0); }
     to   { opacity: 0; transform: translateX(30px); }
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
 }
 
