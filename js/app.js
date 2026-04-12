@@ -78,7 +78,9 @@ async function startApp() {
             }
 
             if (!user) {
-                updateBooksView([]);
+                if (typeof updateBooksView === 'function') {
+                    updateBooksView([]);
+                }
                 return;
             }
 
