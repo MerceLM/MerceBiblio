@@ -44,7 +44,7 @@
                             <input type="text" id="isbnInput" placeholder="Ej: 978-84-376-0494-6">
                             <button type="button" id="searchIsbnBtn" class="btn btn-primary btn-small">Buscar</button>
                         </div>
-                        <p class="helper-text">🔍 Autocompletar datos desde OpenLibrary</p>
+                        <p class="helper-text">🔍 Autocompletar datos desde OpenLibrary y Google Books</p>
                     </div>
 
                     <div class="separator">o introduce los datos</div>
@@ -120,7 +120,7 @@
         <div class="container">
 
             <!-- Header -->
-            <header class="header">
+            <header class="header" id="pageTop" tabindex="-1">
                 <div class="header-content">
                     <div class="header-brand">
                         <span class="header-logo">📚</span>
@@ -186,6 +186,7 @@
                 <p>&copy; 2026 MerceBiblio — Gestor de Biblioteca Personal</p>
             </footer>
 
+            <button type="button" id="backToTopBtn" class="back-to-top" aria-label="Volver al inicio" title="Volver al inicio" hidden>↑</button>
         </div>
     </div>
 

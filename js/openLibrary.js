@@ -2,30 +2,62 @@
 
 async function searchBookByISBN(isbn) {
     try {
-        const cleanISBN = isbn.replace(/[-\s]/g, '');
+        const cleanISBN = String(isbn || '').replace(/[-\s]/g, '').toUpperCase();
         
-        if (!/^\d{10}$|^\d{13}$/.test(cleanISBN)) {
+        if (!/^(?:\d{9}[\dX]|\d{13})$/.test(cleanISBN)) {
             throw new Error('ISBN inválido. Debe contener 10 o 13 dígitos.');
         }
 
-        const editionData = await fetchOpenLibraryJson(`/isbn/${cleanISBN}.json`);
-        const workKey = editionData.works?.[0]?.key || '';
-        const workData = workKey ? await fetchOpenLibraryJson(`${workKey}.json`, true) : null;
-        const booksApiData = await fetchOpenLibraryBooksApi(cleanISBN);
-        const author = await resolveAuthorName(editionData, workData);
-        const googleBookData = await fetchGoogleBookByISBN(cleanISBN);
+        const unavailableSources = new Set();
+        const attempt = async (source, operation) => {
+            try {
+                return await operation();
+            } catch (error) {
+                unavailableSources.add(source);
+                console.warn(`No se pudo consultar ${source}:`, error);
+                return null;
+            }
+        };
+        const [editionData, booksApiData, googleBookData] = await Promise.all([
+            attempt('OpenLibrary', () => fetchOpenLibraryJson(`/isbn/${cleanISBN}.json`, true)),
+            attempt('OpenLibrary', () => fetchOpenLibraryBooksApi(cleanISBN)),
+            attempt('Google Books', () => fetchGoogleBookByISBN(cleanISBN))
+        ]);
+        if (!editionData && !booksApiData && !googleBookData) {
+            if (unavailableSources.size) {
+                throw new Error('No se pudo encontrar el libro y alguna fuente no está disponible. Inténtalo de nuevo.');
+            }
+            throw new Error('Libro no encontrado en OpenLibrary ni en Google Books.');
+        }
+
+        const workKey = editionData?.works?.[0]?.key || '';
+        const workData = workKey
+            ? await attempt('OpenLibrary', () => fetchOpenLibraryJson(`${workKey}.json`, true))
+            : null;
+        const author = await attempt('OpenLibrary', () => resolveAuthorName(editionData, workData));
+        const title = editionData?.title || booksApiData?.title || googleBookData?.title || '';
+        const resolvedAuthor = author || normalizeGoogleAuthors(booksApiData?.authors?.map((item) => item.name))
+            || normalizeGoogleAuthors(googleBookData?.authors);
         const synopsis = extractSynopsis(editionData, workData, booksApiData, googleBookData)
-            || await fetchGoogleSynopsisByTitleAuthor(editionData.title, author);
+            || (!unavailableSources.has('Google Books')
+                && await attempt('Google Books', () => fetchGoogleSynopsisByTitleAuthor(title, resolvedAuthor)))
+            || (!unavailableSources.has('OpenLibrary')
+                && await attempt('OpenLibrary', () => fetchOpenLibrarySynopsisByTitleAuthor(title, resolvedAuthor, workKey)))
+            || '';
 
         return {
-            title: editionData.title || '',
-            author: author || normalizeGoogleAuthors(googleBookData?.authors) || 'Desconocido',
-            year: extractPublishYear(editionData.publish_date) || extractPublishYear(googleBookData?.publishedDate),
+            title,
+            author: resolvedAuthor,
+            year: extractPublishYear(editionData?.publish_date) || extractPublishYear(booksApiData?.publish_date)
+                || extractPublishYear(googleBookData?.publishedDate),
             pages: extractPages(editionData, workData, booksApiData, googleBookData),
-            coverUrl: getCoverImageUrl(editionData.covers || workData?.covers) || normalizeGoogleImage(googleBookData?.imageLinks),
+            coverUrl: getCoverImageUrl(editionData?.covers || workData?.covers)
+                || booksApiData?.cover?.medium || booksApiData?.cover?.small
+                || normalizeGoogleImage(googleBookData?.imageLinks).replace(/^http:/, 'https:'),
             synopsis: synopsis,
             isbn: cleanISBN,
-            workKey: workKey
+            workKey: workKey,
+            unavailableSources: [...unavailableSources]
         };
     } catch (error) {
         console.error('Error buscando ISBN:', error);
@@ -149,50 +181,89 @@ function extractPublishYear(publishDate) {
 }
 
 async function fetchOpenLibraryBooksApi(isbn) {
-    try {
-        const response = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
-        if (!response.ok) {
-            return null;
-        }
-
-        const data = await response.json();
-        return data?.[`ISBN:${isbn}`] || null;
-    } catch (error) {
-        return null;
+    const response = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
+    if (!response.ok) {
+        throw new Error(`OpenLibrary respondió con ${response.status}`);
     }
+    const data = await response.json();
+    return data?.[`ISBN:${isbn}`] || null;
 }
 
 async function fetchGoogleBookByISBN(isbn) {
-    try {
-        const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
-        if (!response.ok) {
-            return null;
-        }
-        const data = await response.json();
-        return data?.items?.[0]?.volumeInfo || null;
-    } catch (error) {
-        return null;
+    const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+    if (!response.ok) {
+        throw new Error(`Google Books respondió con ${response.status}`);
     }
+    const data = await response.json();
+    const target = comparableIsbn(isbn);
+    const matching = (data?.items || []).map((item) => item.volumeInfo).filter((info) => {
+        const identifiers = (info?.industryIdentifiers || [])
+            .filter((item) => item.type === 'ISBN_10' || item.type === 'ISBN_13');
+        return info && (!identifiers.length || identifiers.some((item) => comparableIsbn(item.identifier) === target));
+    });
+    return matching.find((info) => normalizeTextField(info.description)) || matching[0] || null;
+}
+
+function comparableIsbn(value) {
+    const isbn = String(value || '').replace(/[-\s]/g, '').toUpperCase();
+    if (!/^\d{9}[\dX]$/.test(isbn)) {
+        return isbn;
+    }
+    const prefix = '978' + isbn.slice(0, 9);
+    const sum = [...prefix].reduce((total, digit, index) => total + Number(digit) * (index % 2 ? 3 : 1), 0);
+    return prefix + ((10 - sum % 10) % 10);
+}
+
+function normalizeBibliographicName(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function matchingTitleAndAuthor(title, author, candidateTitle, candidateAuthors) {
+    const normalizedAuthors = [author, ...String(author).split(',')]
+        .map(normalizeBibliographicName).filter(Boolean);
+    return normalizeBibliographicName(candidateTitle) === normalizeBibliographicName(title)
+        && (candidateAuthors || []).some((name) => normalizedAuthors.includes(normalizeBibliographicName(name)));
 }
 
 async function fetchGoogleSynopsisByTitleAuthor(title, author) {
     const safeTitle = String(title || '').trim();
-    if (!safeTitle) {
+    const safeAuthor = String(author || '').trim();
+    if (!safeTitle || !safeAuthor) {
         return '';
     }
 
-    try {
-        const query = encodeURIComponent(`intitle:${safeTitle}${author ? ` inauthor:${author}` : ''}`);
-        const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${query}`);
-        if (!response.ok) {
-            return '';
-        }
-        const data = await response.json();
-        const bestWithDescription = (data?.items || []).find((item) => normalizeTextField(item?.volumeInfo?.description));
-        return normalizeTextField(bestWithDescription?.volumeInfo?.description);
-    } catch (error) {
+    const query = encodeURIComponent(`intitle:${safeTitle} inauthor:${safeAuthor}`);
+    const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${query}`);
+    if (!response.ok) {
+        throw new Error(`Google Books respondió con ${response.status}`);
+    }
+    const data = await response.json();
+    const bestWithDescription = (data?.items || []).find((item) => {
+        const info = item?.volumeInfo;
+        return matchingTitleAndAuthor(safeTitle, safeAuthor, info?.title, info?.authors)
+            && normalizeTextField(info?.description);
+    });
+    return normalizeTextField(bestWithDescription?.volumeInfo?.description);
+}
+
+async function fetchOpenLibrarySynopsisByTitleAuthor(title, author, originalWorkKey) {
+    if (!String(title || '').trim() || !String(author || '').trim()) {
         return '';
     }
+    const params = new URLSearchParams({ title, author, fields: 'key,title,author_name', limit: '5' });
+    const data = await fetchOpenLibraryJson(`/search.json?${params}`, false);
+    const matches = (data?.docs || []).filter((item) => item.key !== originalWorkKey
+        && /^\/works\/OL\d+W$/.test(item.key || '')
+        && matchingTitleAndAuthor(title, author, item.title, item.author_name));
+    for (const match of matches) {
+        const work = await fetchOpenLibraryJson(`${match.key}.json`, true);
+        const synopsis = extractDescription(work);
+        if (synopsis) {
+            return synopsis;
+        }
+    }
+    return '';
 }
 
 function extractPages(editionData, workData, booksApiData, googleBookData) {

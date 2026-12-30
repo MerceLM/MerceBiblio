@@ -5,9 +5,11 @@ Biblioteca personal, construida con HTML, CSS, JavaScript vanilla y Firebase.
 ## ✨ Características
 
 - **Agregar/Editar/Eliminar libros**
-- **Búsqueda por ISBN** - Integración con OpenLibrary API para autocompletar datos
+- **Búsqueda por ISBN** - Consulta OpenLibrary y Google Books para autocompletar datos y sinopsis
+- **Recuperación de portadas** - Si falta o falla la imagen guardada, se busca por ISBN en Casa del Libro, OpenLibrary y Google Books
 - **Filtrado** - Por colección/serie, autor y estado de lectura
 - **Buscar libros** - Por título y autor en tiempo real
+- **Volver al inicio** - Botón disponible al desplazarse por el listado
 - **Calificaciones** - Calificación de los libros leídos (1-5 estrellas)
 - **Notas personales** - Guardar impresiones y reflexiones
 - **Sincronización en la nube** - Almacenamiento en Firebase Firestore
@@ -18,7 +20,7 @@ Biblioteca personal, construida con HTML, CSS, JavaScript vanilla y Firebase.
 
 - **Frontend**: HTML5, CSS3 (Grid + Flexbox), JavaScript ES6+
 - **Base de datos**: Firebase Firestore
-- **API Externa**: OpenLibrary API (búsqueda por ISBN)
+- **APIs externas**: OpenLibrary y Google Books (búsqueda por ISBN)
 - **Hosting**: GitHub Pages
 - **CI/CD**: GitHub Actions
 
@@ -47,9 +49,11 @@ service cloud.firestore {
 1. Haz clic en "+ Agregar Libro"
 2. Ingresa el ISBN (10 o 13 dígitos)
 3. Haz clic en "Buscar"
-4. Los datos se autocompletarán desde OpenLibrary
+4. Los datos disponibles se autocompletarán desde OpenLibrary y Google Books. Si falta la sinopsis, también se buscan obras con el mismo título y autor en ambas fuentes.
 5. Completa los campos faltantes si es necesario
 6. Haz clic en "Guardar Libro"
+
+Si una portada no está disponible, se intenta recuperar automáticamente usando el ISBN guardado, sin cambiar la URL original. Se busca la edición de ese ISBN; no se seleccionan automáticamente otras ediciones en tapa blanda o dura. Si ninguna fuente ofrece imagen, se muestra un marcador.
 
 **Opción 2: Datos Manuales**
 1. Haz clic en "+ Agregar Libro"
@@ -117,7 +121,7 @@ La aplicación está optimizada para:
 
 ### "No se encuentra el libro por ISBN"
 - Verifica que el ISBN sea correcto (10 o 13 dígitos)
-- OpenLibrary podría no tener el libro en su base de datos
+- El libro podría no estar en OpenLibrary ni en Google Books, o alguna fuente podría estar temporalmente indisponible
 - Intenta ingresando los datos manualmente
 
 ### "Los cambios no aparecen en GitHub Pages"

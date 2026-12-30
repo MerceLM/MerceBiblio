@@ -40,6 +40,9 @@
 /* ── Reset ─────────────────────────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
     color: var(--text-primary);
@@ -695,6 +698,25 @@ body {
     margin-top: auto;
 }
 
+.back-to-top {
+    position: fixed;
+    right: max(1.25rem, env(safe-area-inset-right));
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    z-index: 200;
+    width: 3rem;
+    height: 3rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--bg-white);
+    box-shadow: var(--shadow-lg);
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+.back-to-top:hover { background: var(--primary-dark); }
+.back-to-top:focus-visible { outline: 3px solid var(--primary-light); outline-offset: 3px; }
+.back-to-top[hidden] { display: none; }
+
 /* ── Responsive ────────────────────────────────────────────── */
 @media (max-width: 768px) {
     .book-form-dialog { max-height: 96vh; }
@@ -789,4 +811,3 @@ body {
     from { transform: rotate(0deg); }
     to   { transform: rotate(360deg); }
 }
-

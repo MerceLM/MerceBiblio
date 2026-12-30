@@ -63,6 +63,8 @@ function cacheElements() {
     ui.addedLastYear = getById('addedLastYear');
     ui.readLastYear = getById('readLastYear');
     ui.alphabetNav = getById('alphabetNav');
+    ui.backToTopBtn = getById('backToTopBtn');
+    ui.pageTop = getById('pageTop');
 
     ui.deleteModal = getById('deleteModal');
     ui.confirmDeleteBtn = getById('confirmDeleteBtn');
@@ -99,6 +101,7 @@ function bindEvents() {
             if (ui.isbn) {
                 ui.isbn.value = normalizeIsbnForStorage(event.target.value);
             }
+            updateCoverPreview(ui.coverUrl?.value || '');
         });
 
         ui.isbnInput.addEventListener('keydown', (event) => {
@@ -157,8 +160,23 @@ function bindEvents() {
         ui.booksGrid.addEventListener('click', handleBooksGridClick);
     }
 
+    if (ui.backToTopBtn) {
+        window.addEventListener('scroll', updateBackToTopVisibility, { passive: true });
+        ui.backToTopBtn.addEventListener('click', () => {
+            ui.pageTop?.focus({ preventScroll: true });
+            window.scrollTo({ top: 0, behavior: 'auto' });
+        });
+        updateBackToTopVisibility();
+    }
+
     if (ui.confirmDeleteBtn) {
         ui.confirmDeleteBtn.addEventListener('click', confirmDeleteBook);
+    }
+
+    function updateBackToTopVisibility() {
+        if (ui.backToTopBtn) {
+            ui.backToTopBtn.hidden = window.scrollY < 300;
+        }
     }
 
     if (ui.cancelDeleteBtn) {
@@ -374,18 +392,91 @@ function updateCoverPreview(url) {
         return;
     }
 
-    const safeUrl = String(url || '').trim();
-    if (!safeUrl) {
+    loadBookCover(ui.coverPreviewImg, url, ui.isbn?.value || ui.isbnInput?.value, () => {
         ui.coverPreview.style.display = 'none';
-        ui.coverPreviewImg.removeAttribute('src');
-        return;
+    }, () => {
+        ui.coverPreview.style.display = 'block';
+    });
+}
+
+function getCoverIsbn(value) {
+    const isbn = normalizeIsbnForStorage(value);
+    if (/^\d{13}$/.test(isbn)) {
+        return isbn;
+    }
+    if (!/^\d{9}[\dX]$/.test(isbn)) {
+        return '';
+    }
+    const prefix = '978' + isbn.slice(0, 9);
+    const sum = [...prefix].reduce((total, digit, index) => total + Number(digit) * (index % 2 ? 3 : 1), 0);
+    return prefix + ((10 - sum % 10) % 10);
+}
+
+function loadBookCover(image, originalUrl, isbnValue, onMissing, onLoaded) {
+    const isbn = getCoverIsbn(isbnValue);
+    const original = String(originalUrl || '').trim();
+    const candidates = original ? [original] : [];
+    if (isbn) {
+        candidates.push(
+            `https://imagessl0.casadellibro.com/a/l/t5/${isbn.slice(-2)}/${isbn}.jpg`,
+            `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`
+        );
     }
 
-    ui.coverPreview.style.display = 'block';
-    ui.coverPreviewImg.src = safeUrl;
-    ui.coverPreviewImg.onerror = () => {
-        ui.coverPreview.style.display = 'none';
+    const uniqueCandidates = [...new Set(candidates)];
+    let index = 0;
+    let googleAttempted = false;
+    const token = {};
+    image.coverLoadToken = token;
+    image.onerror = null;
+    image.onload = null;
+    image.removeAttribute('src');
+
+    const tryNext = async () => {
+        if (image.coverLoadToken !== token || image.isConnected === false) {
+            return;
+        }
+        if (index < uniqueCandidates.length) {
+            image.src = uniqueCandidates[index++];
+            return;
+        }
+        if (isbn && !googleAttempted) {
+            googleAttempted = true;
+            try {
+                const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+                if (!response.ok) {
+                    throw new Error(`Google Books respondió con ${response.status}`);
+                }
+                const data = await response.json();
+                if (image.coverLoadToken !== token || image.isConnected === false) {
+                    return;
+                }
+                const googleUrl = (data?.items || [])
+                    .map((item) => normalizeGoogleImage(item?.volumeInfo?.imageLinks).replace(/^http:/, 'https:'))
+                    .find((url) => url && !uniqueCandidates.includes(url));
+                if (googleUrl) {
+                    uniqueCandidates.push(googleUrl);
+                    return tryNext();
+                }
+            } catch (error) {
+                console.warn('No se pudo buscar una portada en Google Books:', error);
+            }
+        }
+        if (image.coverLoadToken === token && image.isConnected !== false) {
+            image.onerror = null;
+            image.onload = null;
+            image.removeAttribute('src');
+            onMissing();
+        }
     };
+
+    image.onerror = tryNext;
+    image.onload = () => {
+        if (image.coverLoadToken === token && onLoaded) {
+            onLoaded();
+        }
+    };
+    tryNext();
 }
 
 async function handleFormSubmit(event) {
@@ -554,19 +645,24 @@ async function handleIsbnSearch() {
         return;
     }
 
+    const bookIdAtStart = editingBookId;
     setIsbnSearchLoading(true);
 
     try {
         const result = await searchBookByISBN(isbn);
+        if (normalizeIsbnForStorage(ui.isbnInput.value) !== normalizeIsbnForStorage(isbn)
+            || editingBookId !== bookIdAtStart) {
+            return;
+        }
         const normalizedIsbn = normalizeIsbnForStorage(result.isbn || isbn);
 
-        ui.title.value = result.title || '';
-        ui.author.value = result.author || '';
-        ui.year.value = parseIntegerOrNull(result.year) || '';
-        ui.pages.value = normalizePagesValue(result.pages);
-        ui.coverUrl.value = result.coverUrl || '';
-        if (ui.synopsis) {
-            ui.synopsis.value = result.synopsis || '';
+        if (result.title) ui.title.value = result.title;
+        if (result.author) ui.author.value = result.author;
+        if (parseIntegerOrNull(result.year)) ui.year.value = parseIntegerOrNull(result.year);
+        if (normalizePagesValue(result.pages)) ui.pages.value = normalizePagesValue(result.pages);
+        if (result.coverUrl) ui.coverUrl.value = result.coverUrl;
+        if (ui.synopsis && result.synopsis) {
+            ui.synopsis.value = result.synopsis;
         }
         if (ui.isbnInput) {
             ui.isbnInput.value = normalizedIsbn;
@@ -579,7 +675,13 @@ async function handleIsbnSearch() {
         }
         updateCoverPreview(ui.coverUrl.value);
 
-        showToast(result.synopsis ? 'Datos del libro completados (incluye sinopsis).' : 'Datos del libro completados.', 'success', 2200);
+        if (result.unavailableSources.length) {
+            showToast(`Datos encontrados, pero no se pudo consultar ${result.unavailableSources.join(' y ')}. Puede faltar información.`, 'warning');
+        } else if (!result.synopsis) {
+            showToast('Datos encontrados, pero no se encontró una sinopsis.', 'info');
+        } else {
+            showToast('Datos del libro completados (incluye sinopsis).', 'success', 2200);
+        }
     } catch (error) {
         console.error('Error en autocompletado por ISBN:', error);
         showToast(error.message || 'No se pudo encontrar el libro por ISBN.', 'error');
@@ -724,11 +826,22 @@ function renderBooks(books) {
     }
 
     ui.booksGrid.innerHTML = books.map((book) => renderBookCard(book)).join('');
+    ui.booksGrid.querySelectorAll('.book-card').forEach((card, index) => {
+        const image = card.querySelector('.book-cover img');
+        if (image) {
+            loadBookCover(image, books[index].portada, books[index].isbn, () => {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'book-cover-placeholder';
+                placeholder.textContent = '📖';
+                image.replaceWith(placeholder);
+            });
+        }
+    });
 }
 
 function renderBookCard(book) {
-    const coverHtml = book.portada
-        ? `<img src="${escapeHtml(book.portada)}" alt="Portada de ${escapeHtml(book.titulo)}" loading="lazy">`
+    const coverHtml = book.portada || getCoverIsbn(book.isbn)
+        ? `<img alt="Portada de ${escapeHtml(book.titulo)}" loading="lazy">`
         : '<div class="book-cover-placeholder">📖</div>';
 
     const collectionHtml = book.coleccion
