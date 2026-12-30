@@ -352,8 +352,13 @@ body {
     border-radius: var(--radius);
     background: var(--bg-light);
     color: var(--text-primary);
+    font-family: inherit;
     line-height: 1.2;
+    cursor: pointer;
 }
+.read-year-card:hover { border-color: var(--primary); }
+.read-year-card[aria-pressed="true"] { border-color: var(--primary); background: #dbeafe; color: var(--primary-dark); }
+.read-year-card:focus-visible { outline: 3px solid var(--primary-light); outline-offset: 2px; }
 .read-year-count { font-size: 1rem; font-weight: 700; }
 .read-year-label { font-size: 0.6875rem; font-weight: 600; }
 

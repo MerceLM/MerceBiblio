@@ -162,6 +162,10 @@ function bindEvents() {
         ui.readYearFilter.addEventListener('change', applyFiltersAndRender);
     }
 
+    if (ui.readYearsSummary) {
+        ui.readYearsSummary.addEventListener('click', handleReadYearClick);
+    }
+
     if (ui.booksGrid) {
         ui.booksGrid.addEventListener('click', handleBooksGridClick);
     }
@@ -818,7 +822,28 @@ function applyFiltersAndRender() {
 
     renderBooks(filteredBooks);
     renderAlphabetNav(filteredBooks);
+    updateReadYearSelection();
     updateStats();
+}
+
+function handleReadYearClick(event) {
+    const button = event.target.closest('button[data-read-year]');
+    if (!button || !ui.readYearFilter || !ui.readYearsSummary.contains(button)) {
+        return;
+    }
+    const year = button.dataset.readYear;
+    ui.readYearFilter.value = ui.readYearFilter.value === year ? '' : year;
+    applyFiltersAndRender();
+}
+
+function updateReadYearSelection() {
+    if (!ui.readYearsSummary) {
+        return;
+    }
+    const selected = ui.readYearFilter?.value || '';
+    ui.readYearsSummary.querySelectorAll('button[data-read-year]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.readYear === selected));
+    });
 }
 
 function renderBooks(books) {
@@ -1022,7 +1047,7 @@ function updateReadYearOptions() {
     }
     if (ui.readYearsSummary) {
         ui.readYearsSummary.innerHTML = years.length
-            ? years.map((year) => `<div class="read-year-card" aria-label="${counts.get(year)} ${counts.get(year) === 1 ? 'libro leído' : 'libros leídos'} en ${year}"><span class="read-year-count" aria-hidden="true">${counts.get(year)}</span><span class="read-year-label" aria-hidden="true">${year}</span></div>`).join('')
+            ? years.map((year) => `<button type="button" class="read-year-card" data-read-year="${year}" aria-pressed="${year === ui.readYearFilter?.value}" aria-label="${counts.get(year)} ${counts.get(year) === 1 ? 'libro leído' : 'libros leídos'} en ${year}"><span class="read-year-count" aria-hidden="true">${counts.get(year)}</span><span class="read-year-label" aria-hidden="true">${year}</span></button>`).join('')
             : 'Sin fechas de lectura';
     }
 }

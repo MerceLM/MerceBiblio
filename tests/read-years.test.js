@@ -13,7 +13,13 @@ function setup() {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), context);
     vm.runInContext(`
         ui.readYearFilter = { value: '', innerHTML: '' };
-        ui.readYearsSummary = { innerHTML: '' };
+        ui.readYearsSummary = {
+            innerHTML: '',
+            buttons: [],
+            querySelectorAll() { return this.buttons; },
+            contains(button) { return this.buttons.includes(button); },
+            addEventListener(type, handler) { this[type] = handler; }
+        };
         ui.collectionFilter = { value: '', innerHTML: '' };
         ui.authorFilter = { value: '', innerHTML: '' };
         ui.statusFilter = { value: '' };
@@ -54,6 +60,39 @@ test('summarizes valid read dates across the entire library and filters by year'
     assert.deepEqual(Array.from(context.window.rendered), []);
     vm.runInContext("ui.statusFilter.value = ''; ui.authorFilter.value = ''; applyFiltersAndRender();", context);
     assert.equal(context.window.rendered.length, 6);
+});
+
+test('year cards toggle the filter and stay synchronized with the dropdown', () => {
+    const context = setup();
+    context.updateBooksView([
+        { titulo: 'A', autor: 'Ana', status: 'Leído', fechaLectura: '2023-01-01' },
+        { titulo: 'B', autor: 'Bea', status: 'Leído', fechaLectura: '2024-01-01' }
+    ]);
+    assert.match(vm.runInContext('ui.readYearsSummary.innerHTML', context), /<button type="button" class="read-year-card" data-read-year="2024" aria-pressed="false"/);
+    vm.runInContext(`
+        ui.readYearsSummary.buttons = ['2023', '2024'].map((year) => ({
+            dataset: { readYear: year },
+            setAttribute(name, value) { this[name] = value; }
+        }));
+        [ui.readYearFilter, ui.collectionFilter, ui.authorFilter, ui.statusFilter, ui.searchInput]
+            .forEach((element) => { element.addEventListener = () => {}; });
+        bindEvents();
+        window.clickYear = (year) => {
+            const button = ui.readYearsSummary.buttons.find((item) => item.dataset.readYear === year);
+            ui.readYearsSummary.click({ target: { closest: () => button } });
+        };
+    `, context);
+    context.window.clickYear('2024');
+    assert.equal(vm.runInContext('ui.readYearFilter.value', context), '2024');
+    assert.deepEqual(Array.from(context.window.rendered), ['B']);
+    assert.equal(vm.runInContext("ui.readYearsSummary.buttons[1]['aria-pressed']", context), 'true');
+    vm.runInContext("ui.readYearFilter.value = '2023'; applyFiltersAndRender();", context);
+    assert.deepEqual(Array.from(context.window.rendered), ['A']);
+    assert.equal(vm.runInContext("ui.readYearsSummary.buttons[0]['aria-pressed']", context), 'true');
+    assert.equal(vm.runInContext("ui.readYearsSummary.buttons[1]['aria-pressed']", context), 'false');
+    context.window.clickYear('2023');
+    assert.equal(vm.runInContext('ui.readYearFilter.value', context), '');
+    assert.deepEqual(Array.from(context.window.rendered), ['A', 'B']);
 });
 
 test('updates years and retains or clears the selected year when books change', () => {
