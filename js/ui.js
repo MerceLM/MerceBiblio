@@ -890,7 +890,7 @@ function renderBookCard(book) {
                 <p class="book-author">${escapeHtml(book.autor || 'Autor desconocido')}</p>
                 ${collectionHtml}
 
-                <span class="book-status ${getStatusClass(book.status)}">${escapeHtml(book.status)}</span>
+                <span class="book-status ${getStatusClass(book.status)}">${escapeHtml(book.status)}${book.status === 'Leído' && book.fechaLectura ? ` · ${escapeHtml(formatDateForDisplay(book.fechaLectura))}` : ''}</span>
                 <div class="book-rating"><span class="stars">${renderStars(book.puntuacion)}</span></div>
                 <button type="button" class="link-button" data-action="info" data-id="${escapeHtml(book.id)}">Más información</button>
 

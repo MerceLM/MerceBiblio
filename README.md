@@ -11,6 +11,7 @@ Biblioteca personal, construida con HTML, CSS, JavaScript vanilla y Firebase.
 - **Buscar libros** - Por título y autor en tiempo real
 - **Volver al inicio** - Botón disponible al desplazarse por el listado
 - **Calificaciones** - Calificación de los libros leídos (1-5 estrellas)
+- **Fecha de lectura** - Aparece junto al estado en las tarjetas de los libros leídos
 - **Notas personales** - Guardar impresiones y reflexiones
 - **Sincronización en la nube** - Almacenamiento en Firebase Firestore
 - **Responsive Design** - Funciona en móvil, tablet y desktop

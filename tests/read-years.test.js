@@ -30,6 +30,16 @@ function setup() {
     return context;
 }
 
+test('shows the reading date on cards only for read books with a date', () => {
+    const context = setup();
+    const book = { id: '1', titulo: 'Libro', autor: 'Ana', portada: 'cover.jpg', status: 'Leído', fechaLectura: '2024-01-05' };
+
+    assert.match(context.renderBookCard(book), /Leído · 05\/01\/2024<\/span>/);
+    assert.match(context.renderBookCard({ ...book, fechaLectura: '' }), />Leído<\/span>/);
+    assert.doesNotMatch(context.renderBookCard({ ...book, status: 'Leyendo' }), /05\/01\/2024/);
+    assert.doesNotMatch(context.renderBookCard({ ...book, status: 'Por leer' }), /05\/01\/2024/);
+});
+
 test('summarizes valid read dates across the entire library and filters by year', () => {
     const context = setup();
     context.updateBooksView([
