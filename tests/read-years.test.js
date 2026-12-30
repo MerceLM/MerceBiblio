@@ -72,6 +72,24 @@ test('summarizes valid read dates across the entire library and filters by year'
     assert.equal(context.window.rendered.length, 6);
 });
 
+test('orders a selected year by reading date and restores author order when cleared', () => {
+    const context = setup();
+    context.updateBooksView([
+        { titulo: 'Último', autor: 'Ana', status: 'Leído', fechaLectura: '2024-12-01' },
+        { titulo: 'Mismo día B', autor: 'Bea', status: 'Leído', fechaLectura: '2024-02-01' },
+        { titulo: 'Mismo día A', autor: 'Ana', status: 'Leído', fechaLectura: '2024-02-01' },
+        { titulo: 'Primero', autor: 'Zoe', status: 'Leído', fechaLectura: '2024-01-02' },
+        { titulo: 'Otro año', autor: 'Ana', status: 'Leído', fechaLectura: '2023-01-01' }
+    ]);
+
+    vm.runInContext("ui.readYearFilter.value = '2024'; applyFiltersAndRender();", context);
+    assert.deepEqual(Array.from(context.window.rendered), ['Primero', 'Mismo día A', 'Mismo día B', 'Último']);
+    vm.runInContext("ui.authorFilter.value = 'Ana'; applyFiltersAndRender();", context);
+    assert.deepEqual(Array.from(context.window.rendered), ['Mismo día A', 'Último']);
+    vm.runInContext("ui.authorFilter.value = ''; ui.readYearFilter.value = ''; applyFiltersAndRender();", context);
+    assert.deepEqual(Array.from(context.window.rendered), ['Mismo día A', 'Otro año', 'Último', 'Mismo día B', 'Primero']);
+});
+
 test('year cards toggle the filter and stay synchronized with the dropdown', () => {
     const context = setup();
     context.updateBooksView([

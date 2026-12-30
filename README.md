@@ -69,7 +69,7 @@ Si una portada no está disponible, se intenta recuperar automáticamente usando
 - **Filtro por colección/serie**: Selecciona una colección o saga concreta
 - **Filtro por autor**: Selecciona un autor específico
 - **Filtro por estado**: Filtra por "Por leer", "Leyendo" o "Leído"
-- **Filtro por año de lectura**: Muestra los libros leídos en el año elegido; debajo de las estadísticas aparece el total por año para toda la biblioteca. Haz clic en un año para filtrarlo o vuelve a pulsarlo para quitar el filtro.
+- **Filtro por año de lectura**: Muestra los libros leídos en el año elegido, ordenados por fecha de lectura de la más antigua a la más reciente; debajo de las estadísticas aparece el total por año para toda la biblioteca. Haz clic en un año para filtrarlo o vuelve a pulsarlo para quitar el filtro.
 - **Limpiar filtros**: Restaura la vista original
 
 ### Editar un Libro

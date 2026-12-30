@@ -819,6 +819,9 @@ function applyFiltersAndRender() {
     });
 
     filteredBooks = sortBooksByAuthor(filteredBooks);
+    if (readYearFilter) {
+        filteredBooks.sort((a, b) => a.fechaLectura.localeCompare(b.fechaLectura));
+    }
 
     renderBooks(filteredBooks);
     renderAlphabetNav(filteredBooks);
