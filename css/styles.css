@@ -331,6 +331,32 @@ body {
     border: 1px solid var(--border);
 }
 
+.read-years-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.875rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+.read-years-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.read-year-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.25rem;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-light);
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+.read-year-count { font-size: 1rem; font-weight: 700; }
+.read-year-label { font-size: 0.6875rem; font-weight: 600; }
+
 /* ── Form ──────────────────────────────────────────────────── */
 .form-group { margin-bottom: 1.125rem; }
 .form-group label {

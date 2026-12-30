@@ -57,6 +57,8 @@ function cacheElements() {
     ui.collectionFilter = getById('collectionFilter');
     ui.statusFilter = getById('statusFilter');
     ui.authorFilter = getById('authorFilter');
+    ui.readYearFilter = getById('readYearFilter');
+    ui.readYearsSummary = getById('readYearsSummary');
 
     ui.booksGrid = getById('booksGrid');
     ui.totalBooks = getById('totalBooks');
@@ -154,6 +156,10 @@ function bindEvents() {
 
     if (ui.authorFilter) {
         ui.authorFilter.addEventListener('change', applyFiltersAndRender);
+    }
+
+    if (ui.readYearFilter) {
+        ui.readYearFilter.addEventListener('change', applyFiltersAndRender);
     }
 
     if (ui.booksGrid) {
@@ -794,6 +800,7 @@ function applyFiltersAndRender() {
     const collectionFilter = ui.collectionFilter?.value || '';
     const statusFilter = ui.statusFilter?.value || '';
     const authorFilter = ui.authorFilter?.value || '';
+    const readYearFilter = ui.readYearFilter?.value || '';
 
     filteredBooks = allBooks.filter((book) => {
         const matchesSearch = !searchTerm
@@ -802,8 +809,9 @@ function applyFiltersAndRender() {
         const matchesCollection = !collectionFilter || book.coleccion === collectionFilter;
         const matchesStatus = !statusFilter || book.status === statusFilter;
         const matchesAuthor = !authorFilter || book.autor === authorFilter;
+        const matchesReadYear = !readYearFilter || getBookReadYear(book) === readYearFilter;
 
-        return matchesSearch && matchesCollection && matchesStatus && matchesAuthor;
+        return matchesSearch && matchesCollection && matchesStatus && matchesAuthor && matchesReadYear;
     });
 
     filteredBooks = sortBooksByAuthor(filteredBooks);
@@ -985,6 +993,40 @@ function updateStats() {
     }
 }
 
+function getBookReadYear(book) {
+    const date = book.fechaLectura;
+    if (book.status !== 'Leído' || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
+        return '';
+    }
+    const parsed = new Date(`${date}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date
+        ? date.slice(0, 4)
+        : '';
+}
+
+function updateReadYearOptions() {
+    const counts = new Map();
+    allBooks.forEach((book) => {
+        const year = getBookReadYear(book);
+        if (year) {
+            counts.set(year, (counts.get(year) || 0) + 1);
+        }
+    });
+    const years = [...counts.keys()].sort();
+
+    if (ui.readYearFilter) {
+        const selected = ui.readYearFilter.value;
+        ui.readYearFilter.innerHTML = '<option value="">Todos los años de lectura</option>'
+            + years.map((year) => `<option value="${year}">${year}</option>`).join('');
+        ui.readYearFilter.value = counts.has(selected) ? selected : '';
+    }
+    if (ui.readYearsSummary) {
+        ui.readYearsSummary.innerHTML = years.length
+            ? years.map((year) => `<div class="read-year-card" aria-label="${counts.get(year)} ${counts.get(year) === 1 ? 'libro leído' : 'libros leídos'} en ${year}"><span class="read-year-count" aria-hidden="true">${counts.get(year)}</span><span class="read-year-label" aria-hidden="true">${year}</span></div>`).join('')
+            : 'Sin fechas de lectura';
+    }
+}
+
 function isDateWithinLastYear(value, oneYearAgoDate) {
     if (!value) {
         return false;
@@ -1036,6 +1078,7 @@ function updateBooksView(booksFromDb) {
     }
 
     updateFilterOptions();
+    updateReadYearOptions();
     applyFiltersAndRender();
 }
 

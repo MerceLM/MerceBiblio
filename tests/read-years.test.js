@@ -1,0 +1,78 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function setup() {
+    const context = vm.createContext({
+        document: { addEventListener() {} },
+        window: {},
+        console
+    });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8'), context);
+    vm.runInContext(`
+        ui.readYearFilter = { value: '', innerHTML: '' };
+        ui.readYearsSummary = { innerHTML: '' };
+        ui.collectionFilter = { value: '', innerHTML: '' };
+        ui.authorFilter = { value: '', innerHTML: '' };
+        ui.statusFilter = { value: '' };
+        ui.searchInput = { value: '' };
+        renderBooks = (books) => { window.rendered = books.map((book) => book.titulo); };
+        renderAlphabetNav = () => {};
+    `, context);
+    return context;
+}
+
+test('summarizes valid read dates across the entire library and filters by year', () => {
+    const context = setup();
+    context.updateBooksView([
+        { titulo: 'A', autor: 'Ana', coleccion: 'Uno', status: 'Leído', fechaLectura: '2023-12-31' },
+        { titulo: 'B', autor: 'Ana', coleccion: 'Uno', status: 'Leído', fechaLectura: '2024-01-01' },
+        { titulo: 'C', autor: 'Bea', coleccion: 'Dos', status: 'Leído', fechaLectura: '2024-06-05' },
+        { titulo: 'D', autor: 'Bea', status: 'Leído', fechaLectura: '' },
+        { titulo: 'E', autor: 'Bea', status: 'Leído', fechaLectura: '2024-02-31' },
+        { titulo: 'F', autor: 'Bea', status: 'Por leer', fechaLectura: '2024-01-01' }
+    ]);
+
+    let summary = vm.runInContext('ui.readYearsSummary.innerHTML', context);
+    assert.match(summary, /aria-label="2 libros leídos en 2024"/);
+    assert.match(summary, /aria-label="1 libro leído en 2023"/);
+    assert.match(summary, /class="read-year-count" aria-hidden="true">2<\/span><span class="read-year-label" aria-hidden="true">2024<\/span>/);
+    assert.ok(summary.indexOf('2023') < summary.indexOf('2024'));
+    assert.match(vm.runInContext('ui.readYearFilter.innerHTML', context), /value="2024"/);
+    assert.equal(context.getBookReadYear({ status: 'Leído', fechaLectura: '2024-02-31' }), '');
+
+    vm.runInContext("ui.readYearFilter.value = '2024'; applyFiltersAndRender();", context);
+    assert.deepEqual(Array.from(context.window.rendered), ['B', 'C']);
+    vm.runInContext("ui.authorFilter.value = 'Ana'; applyFiltersAndRender();", context);
+    assert.deepEqual(Array.from(context.window.rendered), ['B']);
+    assert.equal(vm.runInContext('ui.readYearsSummary.innerHTML', context), summary);
+    vm.runInContext("ui.statusFilter.value = 'Por leer'; applyFiltersAndRender();", context);
+    assert.deepEqual(Array.from(context.window.rendered), []);
+    vm.runInContext("ui.readYearFilter.value = ''; applyFiltersAndRender();", context);
+    assert.deepEqual(Array.from(context.window.rendered), []);
+    vm.runInContext("ui.statusFilter.value = ''; ui.authorFilter.value = ''; applyFiltersAndRender();", context);
+    assert.equal(context.window.rendered.length, 6);
+});
+
+test('updates years and retains or clears the selected year when books change', () => {
+    const context = setup();
+    const book = { titulo: 'A', autor: 'Ana', status: 'Leído', fechaLectura: '2024-12-31' };
+    context.updateBooksView([book]);
+    vm.runInContext("ui.readYearFilter.value = '2024'", context);
+    context.updateBooksView([book, { titulo: 'B', autor: 'Bea', status: 'Leído', fechaLectura: '2023-01-01' }]);
+    assert.equal(vm.runInContext('ui.readYearFilter.value', context), '2024');
+    assert.deepEqual(Array.from(context.window.rendered), ['A']);
+    context.updateBooksView([{ ...book, fechaLectura: '2025-01-01' }]);
+    assert.equal(vm.runInContext('ui.readYearFilter.value', context), '');
+    assert.match(vm.runInContext('ui.readYearsSummary.innerHTML', context), /aria-label="1 libro leído en 2025"/);
+    context.updateBooksView([
+        { ...book, fechaLectura: '2025-01-01' },
+        { titulo: 'C', autor: 'Celia', status: 'Leído', fechaLectura: '2027-01-01' }
+    ]);
+    assert.match(vm.runInContext('ui.readYearsSummary.innerHTML', context), /aria-label="1 libro leído en 2027"/);
+    assert.match(vm.runInContext('ui.readYearFilter.innerHTML', context), /value="2027"/);
+    context.updateBooksView([]);
+    assert.equal(vm.runInContext('ui.readYearsSummary.innerHTML', context), 'Sin fechas de lectura');
+});
