@@ -26,6 +26,22 @@ function createImage() {
     };
 }
 
+test('sets the referrer policy before requesting any cover', async () => {
+    const context = createContext();
+    const requests = [];
+    const image = {
+        removeAttribute() {},
+        set src(value) {
+            requests.push({ value, policy: this.referrerPolicy });
+        }
+    };
+    context.loadBookCover(image, 'https://example.com/cover.jpg', '9788441443310', () => {});
+    await image.onerror();
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].policy, 'no-referrer');
+    assert.equal(requests[1].policy, 'no-referrer');
+});
+
 test('tries the saved cover, Casa del Libro, OpenLibrary and Google Books in order', async () => {
     const context = createContext(async () => ({
         ok: true,

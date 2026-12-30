@@ -431,6 +431,7 @@ function loadBookCover(image, originalUrl, isbnValue, onMissing, onLoaded) {
     image.onerror = null;
     image.onload = null;
     image.removeAttribute('src');
+    image.referrerPolicy = 'no-referrer';
 
     const tryNext = async () => {
         if (image.coverLoadToken !== token || image.isConnected === false) {
